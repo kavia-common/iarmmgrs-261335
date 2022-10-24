@@ -1052,6 +1052,13 @@ static IARM_Result_t _SetPowerState(void *arg)
     IARM_Bus_PWRMgr_PowerState_t curState = pSettings->powerState;    /* Notify application of Power Changes */
     static const char *powerstateString[5] = {"OFF","STANDBY","ON", "LIGHTSLEEP", "DEEPSLEEP"};
 
+    if (access("/tmp/ignoredeepsleep", F_OK) == 0) {
+        if(newState == IARM_BUS_PWRMGR_POWERSTATE_STANDBY_DEEP_SLEEP) {
+            LOG(" Ignoring DEEPSLEEP state due to tmp override /tmp/ignoredeepsleep \r\n");
+            return IARM_RESULT_INVALID_STATE;
+        }
+    }
+
     LOG("[%s:%d] Entering...\r\n",__FUNCTION__,__LINE__);
 
     if(curState != newState) {

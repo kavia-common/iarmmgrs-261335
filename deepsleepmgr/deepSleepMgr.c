@@ -78,6 +78,23 @@ GMainLoop *deepSleepMgr_Loop = NULL;
 static guint dsleep_delay_event_src = 0;
 static DeepSleepStatus_t IsDeviceInDeepSleep = DeepSleepStatus_NotStarted;
 static gboolean isLxcRestart = 0;
+static int read_tmp_integer_conf (const char* file_name);
+
+int read_tmp_integer_conf (const char* file_name)
+{
+  int i = 0;
+  int ret = 0;
+  if (access(file_name, F_OK) == 0) {
+      FILE* file = fopen (file_name, "r");
+      if(0 < fscanf (file, "%d", &i)){
+         ret = i;
+      } else {
+          __TIMESTAMP();LOG("Error: fscanf on read_tmp_integer_conf");
+      }
+      fclose (file);
+  }
+  return ret;
+}
 
 IARM_Result_t DeepSleepMgr_Start(int argc, char *argv[])
 {
@@ -218,6 +235,12 @@ static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                             __TIMESTAMP();LOG(" /tmp/ override Deep Sleep Time is %d \r\n",deep_sleep_delay_timeout);
                         }
                         fclose (fpST);
+                    }
+
+                    uint32_t tmp_deep_sleep_wakeup_timer = read_tmp_integer_conf("/tmp/deepSleepTimerVal");
+                    if (tmp_deep_sleep_wakeup_timer){
+                        deep_sleep_wakeup_timer = tmp_deep_sleep_wakeup_timer;
+                        __TIMESTAMP();LOG(" /tmp/ override Deep Sleep wakeup time value is %d \r\n", deep_sleep_wakeup_timer);;
                     }
 
                     LOG("Deep Sleep wakeup time value is %d Secs.. \r\n",deep_sleep_wakeup_timer);
