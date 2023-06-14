@@ -205,7 +205,7 @@ clean_up_db:
 
 bool isTVOperatingInFactory()
 {
-#ifdef FTUE_CHECK_ENABLED
+#if (defined(FTUE_CHECK_ENABLED) && !defined(DSMGR_LOGGER_ENABLED))
     bool ret = true;
     if (0 == access(ftue_flag_file, F_OK))
         ret = false;

@@ -43,9 +43,14 @@ extern "C" {
 #ifdef ENABLE_SD_NOTIFY
 #include <systemd/sd-daemon.h>
 #endif
-#ifdef RDK_LOGGER_ENABLED
+
+#ifdef DSMGR_LOGGER_ENABLED
 
 int b_rdk_logger_enabled = 0;
+
+#endif
+
+#ifdef RDK_LOGGER_ENABLED
 
 void logCallback(const char *buff)
 {
@@ -95,11 +100,26 @@ int main(int argc, char *argv[])
                 itr++;
         }
 
-#ifdef RDK_LOGGER_ENABLED
+#if (defined(RDK_LOGGER_ENABLED) || defined(DSMGR_LOGGER_ENABLED))
 
-    if(rdk_logger_init(debugConfigFile) == 0) b_rdk_logger_enabled = 1;
-    IARM_Bus_RegisterForLog(logCallback);
-    DSServer_RegisterForLog(dslogCallback);
+    const char* PdebugConfigFile = NULL;
+    const char* DSMGR_DEBUG_ACTUAL_PATH    = "/etc/debug.ini";
+    const char* DSMGR_DEBUG_OVERRIDE_PATH  = "/opt/debug.ini";
+
+        /* Init the logger */
+    if (access(DSMGR_DEBUG_OVERRIDE_PATH, F_OK) != -1 ) {
+        PdebugConfigFile = DSMGR_DEBUG_OVERRIDE_PATH;
+    }
+    else {
+        PdebugConfigFile = DSMGR_DEBUG_ACTUAL_PATH;
+    }
+
+    if (rdk_logger_init(PdebugConfigFile) == 0) {
+       b_rdk_logger_enabled = 1;
+    }
+
+//    IARM_Bus_RegisterForLog(logCallback);
+//    DSServer_RegisterForLog(dslogCallback);
 
 //    TODO: This could be enabled only after ensuring that all platforms have DSHal_RegisterForLog implemented 
 //    in devicesettings/hal 

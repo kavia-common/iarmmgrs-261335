@@ -154,7 +154,7 @@ IARM_Result_t DSMgr_Start()
         ignoreEdidParam.handle = dsVIDEOPORT_TYPE_HDMI;
         _dsGetIgnoreEDIDStatus(&ignoreEdidParam);
 	IsIgnoreEdid_gs = ignoreEdidParam.ignoreEDID;
-	__TIMESTAMP();printf("ResOverride DSMgr_Start IsIgnoreEdid_gs: %d\n", IsIgnoreEdid_gs);
+	INT_INFO("ResOverride DSMgr_Start IsIgnoreEdid_gs: %d\n", IsIgnoreEdid_gs);
 	/*Register the Events */
 	IARM_Bus_RegisterEventHandler(IARM_BUS_SYSMGR_NAME,IARM_BUS_SYSMGR_EVENT_SYSTEMSTATE,_EventHandler);
 	IARM_Bus_RegisterEventHandler(IARM_BUS_DSMGR_NAME,IARM_BUS_DSMGR_EVENT_HDMI_HOTPLUG,_EventHandler);
@@ -168,7 +168,7 @@ IARM_Result_t DSMgr_Start()
     if(strncmp(rfcParam.value, "true",4) == 0)
     {
         bPwrMgeRFCEnabled= true;
-        __TIMESTAMP(); printf("dsMgr:RFC PwrMgr2 feature enabled \r\n");
+        INT_DEBUG("dsMgr:RFC PwrMgr2 feature enabled \r\n");
     }
 
     if(bPwrMgeRFCEnabled)
@@ -190,15 +190,15 @@ IARM_Result_t DSMgr_Start()
 	{
 		if(0 > fscanf(fDSCtrptr,"%d",&iResnCount))
 		{
-			INT_INFO("Error: fscanf on ddcDelay failed");
+			INT_ERROR("Error: fscanf on ddcDelay failed");
 		}
                 fclose (fDSCtrptr);
 	}
-	__TIMESTAMP(); printf("Retry DS manager Resolution count is iResnCount = %d \r\n",iResnCount);
+	INT_DEBUG("Retry DS manager Resolution count is iResnCount = %d \r\n",iResnCount);
 
 
 	IARM_Bus_Call(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_API_GetSystemStates, &tuneReadyParam, sizeof(tuneReadyParam));
-	__TIMESTAMP(); printf("Tune Ready Status on start up is %d \r\n",tuneReadyParam.TuneReadyStatus.state);
+	INT_INFO("Tune Ready Status on start up is %d \r\n",tuneReadyParam.TuneReadyStatus.state);
     
 	/* Read the Tune Ready status on startup  and update the tune ready flag */
 	if(1 == tuneReadyParam.TuneReadyStatus.state)
@@ -212,12 +212,12 @@ IARM_Result_t DSMgr_Start()
         g_timeout_add_seconds (300 , heartbeatMsg , dsMgr_Gloop); 
     }
     else {
-        INT_INFO("Fails to Create a main Loop for [%s] \r\n",IARM_BUS_DSMGR_NAME);
+        INT_ERROR("Fails to Create a main Loop for [%s] \r\n",IARM_BUS_DSMGR_NAME);
     }
 
     if(!isHDMIConnected())
     {
-        __TIMESTAMP();printf("HDMI not connected at bootup -Schedule a handler to set the resolution .. \r\n");
+        INT_ERROR("HDMI not connected at bootup -Schedule a handler to set the resolution .. \r\n");
         _SetVideoPortResolution(); 
     }
 	return IARM_RESULT_SUCCESS;
@@ -274,7 +274,7 @@ static IARM_Result_t _SysModeChange(void *arg)
     IARM_Bus_CommonAPI_SysModeChange_Param_t *param = (IARM_Bus_CommonAPI_SysModeChange_Param_t *)arg;
     IARM_Bus_Daemon_SysMode_t isNextEAS = IARM_BUS_SYS_MODE_NORMAL;
 
-    __TIMESTAMP();printf("[DSMgr] Recvd Sysmode Change::New mode --> %d,Old mode --> %d",param->newMode,param->oldMode);
+    INT_INFO("[DSMgr] Recvd Sysmode Change::New mode --> %d,Old mode --> %d",param->newMode,param->oldMode);
          
      if ((param->newMode == IARM_BUS_SYS_MODE_EAS) ||  
      	 (param->newMode == IARM_BUS_SYS_MODE_NORMAL)) 
@@ -334,14 +334,14 @@ static void _EventHandler(const char *owner, IARM_EventId_t eventId, void *data,
 	{
 		/* Only handle state events */
 	    if (eventId != IARM_BUS_SYSMGR_EVENT_SYSTEMSTATE) return;
-		//	__TIMESTAMP();printf("_sysMgrEventHandler invoked in DS Manager\r\n");
+		//	INT_DEBUG("_sysMgrEventHandler invoked in DS Manager\r\n");
 		IARM_Bus_SYSMgr_EventData_t *sysEventData = (IARM_Bus_SYSMgr_EventData_t*)data;
 		IARM_Bus_SYSMgr_SystemState_t stateId = sysEventData->data.systemStates.stateId;
 		int state = sysEventData->data.systemStates.state;
-		__TIMESTAMP();printf("_sysEventHandler invoked for stateid %d of state %d \r\n", stateId, state);
+		INT_INFO("_sysEventHandler invoked for stateid %d of state %d \r\n", stateId, state);
 		switch(stateId) {
 			case IARM_BUS_SYSMGR_SYSSTATE_TUNEREADY:
-					__TIMESTAMP();printf("Tune Ready Evenets in DS Manager \r\n");
+					INT_DEBUG("Tune Ready Evenets in DS Manager \r\n");
 				
 					if (0 == iTuneReady)
 					{
@@ -367,7 +367,7 @@ static void _EventHandler(const char *owner, IARM_EventId_t eventId, void *data,
 					
 					IARM_Bus_DSMgr_EventData_t *eventData = (IARM_Bus_DSMgr_EventData_t *)data;
 					
-					__TIMESTAMP();printf("[DsMgr] Got HDMI %s Event  \r\n",(eventData->data.hdmi_hpd.event == dsDISPLAY_EVENT_CONNECTED ? "Connect" : "Disconnect"));
+					INT_INFO("[DsMgr] Got HDMI %s Event  \r\n",(eventData->data.hdmi_hpd.event == dsDISPLAY_EVENT_CONNECTED ? "Connect" : "Disconnect"));
 
                                         setBGColor(dsVIDEO_BGCOLOR_NONE);
 
@@ -384,17 +384,17 @@ static void _EventHandler(const char *owner, IARM_EventId_t eventId, void *data,
 					IARM_Bus_DSMgr_EventData_t *eventData = (IARM_Bus_DSMgr_EventData_t *)data;
 					IARM_Bus_SYSMgr_EventData_t HDCPeventData;
 					int status = eventData->data.hdmi_hdcp.hdcpStatus;
-					//__TIMESTAMP();printf("%s: IARM_BUS_DSMGR_EVENT_HDCP_STATUS  event status :%d \r\n",__FUNCTION__, status);
+					//INT_DEBUG("%s: IARM_BUS_DSMGR_EVENT_HDCP_STATUS  event status :%d \r\n",__FUNCTION__, status);
 					
 					/* HDCP is enabled */
 					HDCPeventData.data.systemStates.stateId = IARM_BUS_SYSMGR_SYSSTATE_HDCP_ENABLED;
 					HDCPeventData.data.systemStates.state = 1;
 					if (status == dsHDCP_STATUS_AUTHENTICATED )
 					{
-						__TIMESTAMP();printf("Changed status to HDCP Authentication Pass  !!!!!!!! ..\r\n");
+						INT_INFO("Changed status to HDCP Authentication Pass  !!!!!!!! ..\r\n");
 						HDCPeventData.data.systemStates.state =  1;
                                                 bHDCPAuthenticated = true;
-                                                __TIMESTAMP();printf("HDCP success - Removed hotplug_event_src Time source %d and set resolution immediately \r\n",hotplug_event_src);                                          
+						INT_INFO("HDCP success - Removed hotplug_event_src Time source %d and set resolution immediately \r\n",hotplug_event_src);
                                                 if(hotplug_event_src)
                                                 {
                                                     g_source_remove(hotplug_event_src);
@@ -408,7 +408,7 @@ static void _EventHandler(const char *owner, IARM_EventId_t eventId, void *data,
 					} 
 					else if (status == dsHDCP_STATUS_AUTHENTICATIONFAILURE )
 					{
-						__TIMESTAMP();printf("Changed status to HDCP Authentication Fail   !!!!!!!! ..\r\n");
+						INT_ERROR("Changed status to HDCP Authentication Fail   !!!!!!!! ..\r\n");
 						HDCPeventData.data.systemStates.state =  0;
                                                 setBGColor(dsVIDEO_BGCOLOR_BLUE);
                                                 bHDCPAuthenticated = false;
@@ -437,7 +437,7 @@ static int _SetVideoPortResolution()
 	int iCount = 0;
 	
 
-	__TIMESTAMP(); printf("%s:Enter \r\n",__FUNCTION__);
+	INT_DEBUG("%s:Enter \r\n",__FUNCTION__);
 	 
         _hdmihandle = getVideoPortHandle(dsVIDEOPORT_TYPE_HDMI);	
 	if(_hdmihandle != NULL)
@@ -462,7 +462,7 @@ static int _SetVideoPortResolution()
 					{
 						break;
 					}
-					__TIMESTAMP(); printf ("Waiting for HDMI DDC Line to be ready for resolution Change...\r\n");
+					INT_INFO ("Waiting for HDMI DDC Line to be ready for resolution Change...\r\n");
 					iCount++;
 				}
 			#endif
@@ -471,7 +471,7 @@ static int _SetVideoPortResolution()
 		/*Set HDMI Resolution if Connected else COomponent or Composite Resolution */	
 		if(connected){
 
-			__TIMESTAMP(); printf("Setting HDMI resolution.......... \r\n");
+			INT_INFO("Setting HDMI resolution.......... \r\n");
 			_SetResolution(&_hdmihandle,dsVIDEOPORT_TYPE_HDMI);
 		}
 		else {
@@ -479,32 +479,32 @@ static int _SetVideoPortResolution()
 			
 			if (NULL != _comphandle)
 			{
-				__TIMESTAMP();printf("Setting Component/Composite Resolution.......... \r\n");
+				INT_INFO("Setting Component/Composite Resolution.......... \r\n");
 				_SetResolution(&_comphandle,dsVIDEOPORT_TYPE_COMPONENT);
 			}
 			else
 			{
-			    __TIMESTAMP();printf("%s: NULL Handle for component\r\n",__FUNCTION__);
+			    INT_INFO("%s: NULL Handle for component\r\n",__FUNCTION__);
 
                             intptr_t _compositehandle = getVideoPortHandle(dsVIDEOPORT_TYPE_BB);
 
                             if (NULL != _compositehandle)
                             {
-                                __TIMESTAMP();printf("Setting BB Composite Resolution.......... \r\n");
+                                INT_INFO("Setting BB Composite Resolution.......... \r\n");
                                 _SetResolution(&_compositehandle,dsVIDEOPORT_TYPE_BB);
                             }
                             else
                             {
-                                 __TIMESTAMP();printf("%s: NULL Handle for Composite \r\n",__FUNCTION__);
+                                 INT_INFO("%s: NULL Handle for Composite \r\n",__FUNCTION__);
                                  intptr_t _rfhandle = getVideoPortHandle(dsVIDEOPORT_TYPE_RF);
                                  if (NULL != _rfhandle)
                                  {
-                                     __TIMESTAMP();printf("Setting RF Resolution.......... \r\n");
+                                     INT_INFO("Setting RF Resolution.......... \r\n");
                                      _SetResolution(&_rfhandle,dsVIDEOPORT_TYPE_RF);
                                  }
                                  else
                                  {
-                                     __TIMESTAMP();printf("%s: NULL Handle for RF \r\n",__FUNCTION__);
+                                     INT_INFO("%s: NULL Handle for RF \r\n",__FUNCTION__);
                                  }
                             }
 			}
@@ -513,9 +513,9 @@ static int _SetVideoPortResolution()
 	}
 	else
 	{
-		__TIMESTAMP();printf("%s: NULL Handle for HDMI \r\n",__FUNCTION__);
+		INT_INFO("%s: NULL Handle for HDMI \r\n",__FUNCTION__);
 	}
-	__TIMESTAMP();printf("%s:Exit \r\n",__FUNCTION__);
+	INT_INFO("%s:Exit \r\n",__FUNCTION__);
 	return 0;
 }
 
@@ -553,7 +553,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 	/* Return if Handle is NULL */
 	if (_handle == NULL)
 	{
-		__TIMESTAMP();printf("_SetResolution - Got NULL Handle ..\r\n");
+		INT_ERROR("_SetResolution - Got NULL Handle ..\r\n");
 		return 0;
 	}
 	
@@ -563,7 +563,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 	Getparam.toPersist = true;
 	_dsGetResolution(&Getparam);
 	dsVideoPortResolution_t *presolution = &Getparam.resolution;	
-	__TIMESTAMP();printf("Got User Persisted Resolution - %s..\r\n",presolution->name);
+	INT_DEBUG("Got User Persisted Resolution - %s..\r\n",presolution->name);
 
 		
 	if (PortType == dsVIDEOPORT_TYPE_HDMI)	{
@@ -582,7 +582,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 			}
 			dumpHdmiEdidInfo(&edidData);
 			numResolutions = edidData.numOfSupportedResolution;
-			__TIMESTAMP();printf("numResolutions is %d \r\n",numResolutions);
+			INT_INFO("numResolutions is %d \r\n",numResolutions);
 			
 			/*  If HDMI is connected and Low power Mode. 
 				The TV might not Transmit the EDID information 
@@ -592,8 +592,8 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 			if ((0 == numResolutions) || (!(edidData.hdmiDeviceType)))
 			{
 
-				__TIMESTAMP();printf("Do not Set Resolution..The HDMI is not Ready  !! \r\n");
-				__TIMESTAMP();printf("numResolutions  = %d edidData.hdmiDeviceType = %d !! \r\n",numResolutions,edidData.hdmiDeviceType);
+				INT_ERROR("Do not Set Resolution..The HDMI is not Ready  !! \r\n");
+				INT_ERROR("numResolutions  = %d edidData.hdmiDeviceType = %d !! \r\n",numResolutions,edidData.hdmiDeviceType);
 				return 0;
 			}
 			
@@ -604,10 +604,10 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 			for (i = 0; i < numResolutions; i++)
 			{
 				setResn = &(edidData.suppResolutionList[i]);
-				printf("presolution->name : %s, resolution->name : %s\r\n",presolution->name,setResn->name);
+				INT_INFO("presolution->name : %s, resolution->name : %s\r\n",presolution->name,setResn->name);
 				if ((strcmp(presolution->name,setResn->name) == 0 ))
 				{
-					__TIMESTAMP();printf("Breaking..Got Platform Resolution - %s..\r\n",setResn->name);
+					INT_INFO("Breaking..Got Platform Resolution - %s..\r\n",setResn->name);
 					IsValidResolution = true;
 					Setparam.forceCompatible = true;
 					break;
@@ -629,7 +629,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 		                		dsVideoPortResolution_t *pfResolution = &kResolutions[j];
 		                		if (0 == (strcmp(pfResolution->name,setResn->name)))
 		                		{
-		                			__TIMESTAMP();printf("[DsMgr] Set Best TV Supported Resolution %s \r\n",pfResolution->name);
+							INT_INFO("[DsMgr] Set Best TV Supported Resolution %s \r\n",pfResolution->name);
 		                			IsValidResolution = true;
 		                    			break;
 		                		}
@@ -653,11 +653,11 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 				for (i = 0; i < numResolutions; i++)
 				{
 					setResn = &(edidData.suppResolutionList[i]);
-					//printf("\n presolution->name : %s, resolution->name : %s\n",defaultResn->name,setResn->name);
+					//INT_DEBUG("\n presolution->name : %s, resolution->name : %s\n",defaultResn->name,setResn->name);
 					if ((strcmp(defaultResn->name,setResn->name) == 0 ))
 					{
 						IsValidResolution = true;
-						__TIMESTAMP();printf("Breaking..Got Default Platform Resolution - %s..\r\n",setResn->name);
+						INT_INFO("Breaking..Got Default Platform Resolution - %s..\r\n",setResn->name);
 						break;
 					}
 				}
@@ -671,7 +671,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
                     setResn = &(edidData.suppResolutionList[i]);
                     if ((strcmp("480p",setResn->name) == 0 )) 
                 	{
-						__TIMESTAMP();printf("Breaking..Default to 480p Resolution - %s..\r\n",setResn->name);
+						INT_INFO("Breaking..Default to 480p Resolution - %s..\r\n",setResn->name);
 						IsValidResolution = true;
 						break;
 	               	}
@@ -690,7 +690,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 		                dsVideoPortResolution_t *pfResolution = &kResolutions[j];
 		                if (0 == (strcmp(pfResolution->name,setResn->name)))
 		                {
-		                    __TIMESTAMP();printf("[DsMgr] Boot with TV Supported Resolution %s \r\n",pfResolution->name);
+		                    INT_INFO("[DsMgr] Boot with TV Supported Resolution %s \r\n",pfResolution->name);
 		                    IsValidResolution = true;
 		                    break;
 		                }    
@@ -708,7 +708,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
     		setResn = &kResolutions[i];
     		if ((strcmp(presolution->name,setResn->name) == 0 ))
     		{
-				__TIMESTAMP();printf("Breaking..Got Platform Resolution - %s..\r\n",setResn->name);
+				INT_INFO("Breaking..Got Platform Resolution - %s..\r\n",setResn->name);
         		IsValidResolution = true;
         		break;
     		}
@@ -736,7 +736,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 	{
 		if(0 == strncmp(presolution->name, "2160", 4))
 		{
-			__TIMESTAMP();printf("User persisted 4K resolution. Now limiting to default (720p?) as 4K support is now disabled.\n");
+			INT_INFO("User persisted 4K resolution. Now limiting to default (720p?) as 4K support is now disabled.\n");
 			setResn = &kResolutions[kDefaultResIndex];
 		}
 	}
@@ -747,7 +747,7 @@ static int  _SetResolution(intptr_t* handle,dsVideoPortType_t PortType)
 	#ifdef _INIT_RESN_SETTINGS
 		if(0 == iInitResnFlag)
 		{
-			printf("Init Platform Resolution - %s..\r\n",setResn->name);
+			INT_INFO("Init Platform Resolution - %s..\r\n",setResn->name);
 			_dsInitResolution(&Setparam);
 			return 0 ;
 		}
@@ -772,21 +772,21 @@ static void* _DSMgrResnThreadFunc(void *arg)
 	/* Loop */
     while (1)
     {
-		 __TIMESTAMP(); printf ("_DSMgrResnThreadFunc... wait for for HDMI or Tune Ready Events \r\n");
+		 INT_INFO ("_DSMgrResnThreadFunc... wait for for HDMI or Tune Ready Events \r\n");
 		
 		/*Wait for the Event*/
 		pthread_mutex_lock(&tdsMutexLock);
 		pthread_cond_wait(&tdsMutexCond, &tdsMutexLock);
 		pthread_mutex_unlock(&tdsMutexLock);
 	  
-	    __TIMESTAMP();printf("%s: Setting Resolution On:: HDMI %s Event  with TuneReady status = %d \r\n",__FUNCTION__, (edisplayEventStatus == dsDISPLAY_EVENT_CONNECTED ? "Connect" : "Disconnect"),iTuneReady);
+	    INT_INFO("%s: Setting Resolution On:: HDMI %s Event  with TuneReady status = %d \r\n",__FUNCTION__, (edisplayEventStatus == dsDISPLAY_EVENT_CONNECTED ? "Connect" : "Disconnect"),iTuneReady);
 
 
 		//On hot plug event , Remove event source 
 		if(hotplug_event_src)
 		{
 			g_source_remove(hotplug_event_src);
-			__TIMESTAMP();printf("Removed Hot Plug Event Time source %d  \r\n",hotplug_event_src);
+			INT_INFO("Removed Hot Plug Event Time source %d  \r\n",hotplug_event_src);
       hotplug_event_src = 0;
 		}
 
@@ -809,7 +809,7 @@ static void* _DSMgrResnThreadFunc(void *arg)
                      if(isComponentPortPresent())
                      {
 			 hotplug_event_src = g_timeout_add_seconds((guint)5,_SetResolutionHandler,dsMgr_Gloop); 
-			__TIMESTAMP();printf("Schedule a handler to set the resolution after 5 sec for %d time src.. \r\n",hotplug_event_src);
+			 INT_INFO("Schedule a handler to set the resolution after 5 sec for %d time src.. \r\n",hotplug_event_src);
                      }
 		}
  
@@ -820,7 +820,7 @@ static void* _DSMgrResnThreadFunc(void *arg)
 
 static gboolean _SetResolutionHandler(gpointer data)
 {
-        __TIMESTAMP();printf("Set Video Resolution after delayed time .. \r\n");
+        INT_INFO("Set Video Resolution after delayed time .. \r\n");
 	_SetVideoPortResolution();
 	hotplug_event_src = 0;
 	return FALSE;
@@ -831,7 +831,7 @@ void _setEASAudioMode()
 {
     
     if (isEAS != IARM_BUS_SYS_MODE_EAS) {
-        __TIMESTAMP();printf("EAS Not In progress..Do not Modify Audio \r\n");  
+        INT_INFO("EAS Not In progress..Do not Modify Audio \r\n");
         return;
     }
 
@@ -858,7 +858,7 @@ void _setEASAudioMode()
 			setMode.mode = dsAUDIO_STEREO_STEREO;  
 		} 
 
-		__TIMESTAMP();printf("EAS Audio mode for audio port %d is : %d \r\n",getHandle.type, setMode.mode);
+		INT_INFO("EAS Audio mode for audio port %d is : %d \r\n",getHandle.type, setMode.mode);
 		setMode.toPersist = false;
 		_dsSetStereoMode (&setMode);
 	}
@@ -875,7 +875,7 @@ void _setEASAudioMode()
 static void _setAudioMode()
 {
     if (isEAS == IARM_BUS_SYS_MODE_EAS) {
-        __TIMESTAMP();printf("EAS In progress..Do not Modify Audio \r\n");  
+        INT_INFO("EAS In progress..Do not Modify Audio \r\n");
         return;
     }
 
@@ -911,7 +911,7 @@ static void _setAudioMode()
                 param.index = 0;
                 _dsGetVideoPort(&param);
                 vHandle = param.handle;
-                //printf("Audio port has HDMI handle\r\n");
+                //INT_DEBUG("Audio port has HDMI handle\r\n");
             }
             {
                 dsVideoPortIsDisplayConnectedParam_t param;
@@ -919,11 +919,11 @@ static void _setAudioMode()
                 param.handle = vHandle;
                 _dsIsDisplayConnected(&param);
                 connected = param.connected;
-                //printf("Audio port HDMI is connected to sink %d\r\n", connected);
+                //INT_DEBUG("Audio port HDMI is connected to sink %d\r\n", connected);
             }
 
             if (!(connected)) {
-           		__TIMESTAMP();printf("HDMI Not Connected ..Do not Set Audio on HDMI !!! \r\n");  
+		INT_INFO("HDMI Not Connected ..Do not Set Audio on HDMI !!! \r\n");
             	continue;
             }
 
@@ -933,10 +933,10 @@ static void _setAudioMode()
                 param.handle = getHandle.handle;
                 _dsGetStereoAuto(&param);
                 autoMode = param.autoMode;
-                //printf("Audio port HDMI is Auto mode %d\r\n", autoMode);
+                //INT_DEBUG("Audio port HDMI is Auto mode %d\r\n", autoMode);
             }
            
-           //printf("Audio port HDMI %d is connected %d Auto mode %d\r\n", vHandle, connected, autoMode);
+           //INT_DEBUG("Audio port HDMI %d is connected %d Auto mode %d\r\n", vHandle, connected, autoMode);
            if (autoMode) {
             /* If auto, then force surround */
                 setMode.mode = dsAUDIO_STEREO_SURROUND;
@@ -957,10 +957,10 @@ static void _setAudioMode()
 				if (!(IsSurround)) {
             	/* If Surround not supported , then force Stereo */
                 setMode.mode = dsAUDIO_STEREO_STEREO;
-                __TIMESTAMP();printf("Surround mode not Supported on HDMI ..Set Stereo \r\n");
+                INT_DEBUG("Surround mode not Supported on HDMI ..Set Stereo \r\n");
             }
 	    }
-    	__TIMESTAMP();printf("Audio mode for audio port %d is : %d \r\n",getHandle.type, setMode.mode);
+		INT_INFO("Audio mode for audio port %d is : %d \r\n",getHandle.type, setMode.mode);
 		setMode.toPersist = false;
 		_dsSetStereoMode (&setMode);
 	}
@@ -974,26 +974,26 @@ static void _setAudioMode()
  */
 static void dumpHdmiEdidInfo(dsDisplayEDID_t* pedidData)
 {
-	__TIMESTAMP();printf("Connected HDMI Display Device Info !!!!!\r\n");
+	INT_DEBUG("Connected HDMI Display Device Info !!!!!\r\n");
 
 	if (NULL == pedidData) {
-		__TIMESTAMP(); printf("Received EDID is NULL \r\n");
+		INT_INFO("Received EDID is NULL \r\n");
 		return;
 	}    
 
 	if(pedidData->monitorName)
-	printf("HDMI  Monitor Name is %s \r\n",pedidData->monitorName);
-	printf("HDMI  Manufacturing ID is %d \r\n",pedidData->serialNumber);
-	printf("HDMI  Product Code is %d \r\n",pedidData->productCode);
-	printf("HDMI  Device Type is  %s \r\n",pedidData->hdmiDeviceType?"HDMI":"DVI");
-	printf("HDMI  Sink Device %s a Repeater \r\n",pedidData->isRepeater?"is":"is not");
-	printf("HDMI  Physical Address is %d:%d:%d:%d \r\n",pedidData->physicalAddressA,
+	INT_DEBUG("HDMI  Monitor Name is %s \r\n",pedidData->monitorName);
+	INT_DEBUG("HDMI  Manufacturing ID is %d \r\n",pedidData->serialNumber);
+	INT_DEBUG("HDMI  Product Code is %d \r\n",pedidData->productCode);
+	INT_DEBUG("HDMI  Device Type is  %s \r\n",pedidData->hdmiDeviceType?"HDMI":"DVI");
+	INT_DEBUG("HDMI  Sink Device %s a Repeater \r\n",pedidData->isRepeater?"is":"is not");
+	INT_DEBUG("HDMI  Physical Address is %d:%d:%d:%d \r\n",pedidData->physicalAddressA,
 			pedidData->physicalAddressB,pedidData->physicalAddressC,pedidData->physicalAddressD);
 }
 
 
 static gboolean dumpEdidOnChecksumDiff(gpointer data) {
-         __TIMESTAMP();printf("dumpEdidOnChecksumDiff HDMI-EDID Dump>>>>>>>>>>>>>>\r\n");
+        INT_INFO("dumpEdidOnChecksumDiff HDMI-EDID Dump>>>>>>>>>>>>>>\r\n");
         intptr_t _displayHandle = 0;
         dsGetDisplay(dsVIDEOPORT_TYPE_HDMI, 0, &_displayHandle);
         if (_displayHandle) {
@@ -1013,17 +1013,17 @@ static gboolean dumpEdidOnChecksumDiff(gpointer data) {
 
                     if((cached_EDID_checksum == 0) || (current_EDID_checksum != cached_EDID_checksum)) {
                             cached_EDID_checksum = current_EDID_checksum;
-                            __TIMESTAMP();printf("HDMI-EDID Dump BEGIN>>>>>>>>>>>>>>\r\n");
+                            INT_DEBUG("HDMI-EDID Dump BEGIN>>>>>>>>>>>>>>\r\n");
                             for (int i = 0; i < length; i++) {
                                     if (i % 16 == 0) {
-                                            printf("\r\n");
+                                            INT_DEBUG("\r\n");
                                     }
                                     if (i % 128 == 0) {
-                                            printf("\r\n");
+                                            INT_DEBUG("\r\n");
                                     }
-                                    printf("%02X ", edidBytes[i]);
+                                    INT_DEBUG("%02X ", edidBytes[i]);
                             }
-                            printf("\nHDMI-EDID Dump END>>>>>>>>>>>>>>\r\n");
+                            INT_INFO("\nHDMI-EDID Dump END>>>>>>>>>>>>>>\r\n");
                     }
 		}
         }
