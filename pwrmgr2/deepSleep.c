@@ -221,14 +221,23 @@ static void SetPwrMgrDeepSleepMode(void *data)
 #endif
                     LOG("Device entered to Deep sleep Mode.. \r\n");
                     status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup);
-                    LOG("Device resumed from Deep sleep Mode. \r\n");
+                    LOG("Device resumed from Deep sleep Mode.status :%d  \r\n",status);
 
                     if(status != 0) {
                         sleep(5);
                         retryCount++;
                         if(retryCount >= 5) {
-                            LOG("ERROR: Device failed to enter into Deep sleep Mode.. \r\n");
+                            LOG("ERROR: Device failed to enter into Deep sleep Mode generate key event to transition to light sleep.. \r\n");
                             IsDeviceInDeepSleep = DeepSleepStatus_Failed;
+                            IARM_Bus_IRMgr_EventData_t eventData;
+                            eventData.data.irkey.keyType = KET_KEYDOWN;
+                            eventData.data.irkey.keyCode = KED_DEEPSLEEP_WAKEUP;
+                            eventData.data.irkey.isFP = 0;
+                            eventData.data.irkey.keySrc = IARM_BUS_IRMGR_KEYSRC_IR;
+
+                            IARM_Bus_BroadcastEvent(IARM_BUS_IRMGR_NAME, (IARM_EventId_t) IARM_BUS_IRMGR_EVENT_IRKEY, (void *)&eventData, sizeof(eventData));
+                            eventData.data.irkey.keyType = KET_KEYUP;
+                            IARM_Bus_BroadcastEvent(IARM_BUS_IRMGR_NAME, (IARM_EventId_t) IARM_BUS_IRMGR_EVENT_IRKEY, (void *)&eventData, sizeof(eventData));
                             break;
                         }
                     } else {
