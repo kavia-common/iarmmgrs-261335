@@ -80,20 +80,28 @@ static DeepSleepStatus_t IsDeviceInDeepSleep = DeepSleepStatus_NotStarted;
 static gboolean isLxcRestart = 0;
 static int read_tmp_integer_conf (const char* file_name);
 
-int read_tmp_integer_conf (const char* file_name)
-{
-  int i = 0;
-  int ret = 0;
-  if (access(file_name, F_OK) == 0) {
-      FILE* file = fopen (file_name, "r");
-      if(0 < fscanf (file, "%d", &i)){
-         ret = i;
-      } else {
-          __TIMESTAMP();LOG("Error: fscanf on read_tmp_integer_conf");
-      }
-      fclose (file);
-  }
-  return ret;
+int read_tmp_integer_conf(const char* file_name) {
+    int i = 0;
+    int ret = 0;
+
+    // Perform the access check
+    if (access(file_name, F_OK) == 0) {
+        FILE* file = fopen(file_name, "r");
+        if (file != NULL) {
+            if (0 < fscanf(file, "%d", &i)) {
+                ret = i;
+            } else {
+                __TIMESTAMP(); LOG("Error: fscanf on read_tmp_integer_conf");
+            }
+            fclose(file);
+        } else {
+            __TIMESTAMP(); LOG("Error: Cannot open file %s", file_name);
+        }
+    } else {
+        __TIMESTAMP(); LOG("Error: File %s does not exist", file_name);
+    }
+
+    return ret;
 }
 
 IARM_Result_t DeepSleepMgr_Start(int argc, char *argv[])
