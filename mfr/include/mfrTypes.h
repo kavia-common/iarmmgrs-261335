@@ -37,7 +37,7 @@ typedef enum _mfrError_t {
     mfrERR_NONE = 0,
     mfrERR_GENERAL = 0x1000,
     mfrERR_INVALID_PARAM,
-    mfrERR_INVALID_STATE,
+    mfrERR_NOT_INITIALIZED,
     mfrERR_OPERATION_NOT_SUPPORTED,
     mfrERR_UNKNOWN,
     /* Please add Error Code here */
@@ -58,39 +58,14 @@ typedef enum _mfrError_t {
     mfrERR_IMAGE_FILE_OPEN_FAILED,
     mfrERR_GET_FLASHED_IMAGE_DETAILS_FAILED,
     mfrERR_FLASH_VERIFY_FAILED,
+    mfrERR_ALREADY_INITIALIZED,
 } mfrError_t;
-
-typedef struct __attribute__((__packed__)) _alsData {
- unsigned short luxVal;
- unsigned short alsVal;
-}alsData_t;
-
-typedef struct _WBData_Color {
-     unsigned int r_gain;
-     unsigned int g_gain;
-     unsigned int b_gain;
-     int r_offset;
-     int g_offset;
-     int b_offset;
-}WBData_Color_t;
-
-typedef struct _multipointGammaData {
-    unsigned short r_gamma_offset[256];
-    unsigned short g_gamma_offset[256];
-    unsigned short b_gamma_offset[256];
-} multipointGammaData_t;
 
 typedef struct _mfrSerializedData_t {
     char * buf;                        // buffer containing the data read.
     size_t bufLen;                     // length of the data buffer;
     void (* freeBuf) (char *buf);      // function used to free the buffer. If NULL, the user does not need to free the buffer.
 } mfrSerializedData_t;
-typedef enum _mfrGammaCalibrationType_t {
-    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_NORMAL = 0,
-    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_COLD,
-    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_WARM,
-    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_MAX,
-} mfrGammaCalibrationType_t;
 typedef enum _mfrSerializedType_t {
     mfrSERIALIZED_TYPE_MANUFACTURER = 0,
     mfrSERIALIZED_TYPE_MANUFACTUREROUI,
@@ -163,7 +138,10 @@ typedef enum _mfrSerializedType_t {
     mfrSERIALIZED_TYPE_PANEL_DATA_TPV_APP_VERSION,
     mfrSERIALIZED_TYPE_PANEL_ALS_CALIBRATION_INDEX0,
     mfrSERIALIZED_TYPE_PANEL_ALS_CALIBRATION_INDEX1,
-    mfrSERIALIZED_TYPE_MAX_PANEL,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_NORMAL,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_COLD,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_WARM,
+    mfrSERIALIZED_TYPE_PANEL_MAX,
 #endif
 } mfrSerializedType_t;
 
@@ -281,28 +259,6 @@ mfrError_t mfrScrubAllBanks(void);
 * @return Error Code:  Return mfrERR_NONE if operation is successful, mfrERR_GENERAL if it fails
 */
 mfrError_t mfrSetBootloaderPattern(mfrBlPattern_t pattern);
-
-/**
- * @brief Retrieve Serialized Read-Only gamma data from device.  The serialized data is returned as a byte stream. It is upto the
- * application to deserialize and make sense of the data returned.   Please note that even if the serialized data returned is
- * "string", the buffer is not required to contain the null-terminator.
- *
- * @param [in]type:  specifies the type (normal/cold/warm) to read the specified gamma data.
- * @param [out]data:  contains information about the gamma data (buffer location), gamma structure size(length), and func to free the buffer).
- *
- * @return Error Code:  If error code is returned, the read has failed and values in data should not be used.
- */
-mfrError_t mfrGetGammaCalibrationData( mfrGammaCalibrationType_t type,  mfrSerializedData_t *data );
-
-/**
- * @brief Sets gamma calibrated/Serialized data on device.
- *
- * @param [in]type:  specifies the type (normal/cold/warm) to read the specified gamma data.
- * @param [in]data:  contains information about the gamma data (buffer location), gamma structure size(length), and func to free the buffer).
- *
- * @return Error Code:  If error code is returned, the read has failed and values in data should not be used.
- */
-mfrError_t mfrSetGammaCalibrationData( mfrGammaCalibrationType_t type,  mfrSerializedData_t *data );
 
 #endif
 
