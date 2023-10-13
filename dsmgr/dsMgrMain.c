@@ -29,7 +29,6 @@
 
 #include "dsMgrInternal.h"
 #include "dsserverregisterlog.h"
-#include "dshalregisterlog.h"
 #ifdef __cplusplus 
 extern "C" {
 #endif
