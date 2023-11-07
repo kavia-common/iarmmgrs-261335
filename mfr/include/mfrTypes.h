@@ -272,6 +272,40 @@ mfrError_t mfrScrubAllBanks(void);
 * @return Error Code:  Return mfrERR_NONE if operation is successful, mfrERR_GENERAL if it fails
 */
 mfrError_t mfrSetBootloaderPattern(mfrBlPattern_t pattern);
+/**
+ * @brief API to update Primary Splash screen Image and to override the default the Splash screen image
+ *
+ * @param [in] path : char pointer which holds the path of input bootloader OSD image.
+ *
+ * @return mfrError_t                      - Status
+ * @retval mfrERR_NONE                     - Success
+ * @retval mfrERR_NOT_INITIALIZED          - Module is not initialised
+ * @retval mfrERR_INVALID_PARAM            - Parameter passed to this function is invalid
+ * @retval mfrERR_IMAGE_FILE_OPEN_FAILED   - Failed to open the downloaded splash screen file
+ * @retval mfrERR_MEMORY_EXHAUSTED         - memory allocation failure
+ *
+ * @pre  mfr_init() should be called before calling this API. If this precondition is not met,
+ * the API will return mfrERR_NOT_INITIALIZED.
+ * @warning  This API is Not thread safe
+ *
+ */
+mfrError_t mfrSetBlSplashScreen(const char *path);
+/**
+ * @brief API to clear the primary Splash screen Image and to make
+ * use of default Splash screen image
+ *
+ * @return mfrError_t                      - Status
+ * @retval mfrERR_NONE                     - Success
+ * @retval mfrERR_NOT_INITIALIZED          - Module is not initialised
+ * @retval mfrERR_IMAGE_FILE_OPEN_FAILED   - Failed to open the downloaded splash screen file
+ * @retval mfrERR_MEMORY_EXHAUSTED         - memory allocation failure
+ *
+ * @pre  mfr_init() should be called before calling this API. If this precondition is not met,
+ * the API will return mfrERR_NOT_INITIALIZED.
+ * @warning  This API is Not thread safe
+ *
+ */
+mfrError_t mfrClearBlSplashScreen(void);
 
 #endif
 

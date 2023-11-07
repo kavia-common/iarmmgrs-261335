@@ -509,6 +509,119 @@ IARM_Result_t setBootloaderPattern_(void *arg)
 #endif
 }
 
+static IARM_Result_t mfrSetBlSplashScreen_(void *arg)
+{
+    typedef mfrError_t (*mfrSetBlSplashScreen_t)(const char *);
+
+#ifndef RDK_MFRLIB_NAME
+    LOG("Please define RDK_MFRLIB_NAME\r\n");
+    return IARM_RESULT_INVALID_STATE;
+#else
+
+    static mfrSetBlSplashScreen_t func = 0;
+
+    if (func == 0)
+    {
+        void *dllib = dlopen(RDK_MFRLIB_NAME, RTLD_LAZY);
+        if (dllib)
+        {
+            func = (mfrSetBlSplashScreen_t) dlsym(dllib, "mfrSetBlSplashScreen");
+            if (func)
+            {
+                LOG("mfrSetBlSplashScreen is defined and loaded\r\n");
+            }
+            else
+            {
+                LOG("mfrSetBlSplashScreen is not  defined \r\n");
+                dlclose(dllib);
+                return IARM_RESULT_INVALID_STATE;
+            }
+            dlclose(dllib);
+        }
+        else
+        {
+            LOG("Opening RDK_MFRLIB_NAME [%s] failed\r\n", RDK_MFRLIB_NAME);
+            return IARM_RESULT_INVALID_STATE;
+        }
+    }
+
+    IARM_Result_t retCode = IARM_RESULT_INVALID_STATE;
+    mfrError_t err = mfrERR_NONE;
+    if(NULL != arg)
+    {
+
+         IARM_Bus_MFRLib_SetBLSplashScreen_Param_t *param = (IARM_Bus_MFRLib_SetBLSplashScreen_Param_t *) arg;
+         if (func)
+         {
+             err = func(param->path);
+             if(mfrERR_NONE == err)
+             {
+                 LOG("[mfrMgr] IARM_Bus_MFRLib_SetBLSplashScreen_Param success with param is %s \n", param->path);
+                 retCode = IARM_RESULT_SUCCESS;
+             }
+         }
+    }
+    else
+    {
+        LOG("[mfrMgr] IARM_Bus_MFRLib_SplashScreen_Param IARM_RESULT_INVALID_PARAM \n");
+        retCode = IARM_RESULT_INVALID_PARAM;
+    }
+
+    return retCode;
+#endif
+}
+
+static IARM_Result_t mfrClearBlSplashScreen_(void *arg)
+{
+    typedef mfrError_t (*mfrClearBlSplashScreen_t)(void);
+
+#ifndef RDK_MFRLIB_NAME
+    LOG("Please define RDK_MFRLIB_NAME\r\n");
+    return IARM_RESULT_INVALID_STATE;
+#else
+
+    static mfrClearBlSplashScreen_t func = 0;
+
+    if (func == 0)
+    {
+        void *dllib = dlopen(RDK_MFRLIB_NAME, RTLD_LAZY);
+        if (dllib)
+        {
+            func = (mfrClearBlSplashScreen_t) dlsym(dllib, "mfrClearBlSplashScreen");
+            if (func)
+            {
+                LOG("mfrClearBlSplashScreen is defined and loaded\r\n");
+            }
+            else
+            {
+                LOG("mfrClearBlSplashScreen is not  defined \r\n");
+                dlclose(dllib);
+                return IARM_RESULT_INVALID_STATE;
+            }
+            dlclose(dllib);
+        }
+        else
+        {
+            LOG("Opening RDK_MFRLIB_NAME [%s] failed\r\n", RDK_MFRLIB_NAME);
+            return IARM_RESULT_INVALID_STATE;
+        }
+    }
+
+    IARM_Result_t retCode = IARM_RESULT_INVALID_STATE;
+    mfrError_t err = mfrERR_NONE;
+    if (func)
+    {
+        err = func();
+        if(mfrERR_NONE == err)
+        {
+            LOG("[mfrMgr] mfrClearBlSplashScreen success\n");
+            retCode = IARM_RESULT_SUCCESS;
+        }
+    }
+    return retCode;
+#endif
+}
+
 IARM_Result_t MFRLib_Start(void)
 {
     IARM_Result_t err = IARM_RESULT_SUCCESS;
@@ -582,6 +695,20 @@ IARM_Result_t MFRLib_Start(void)
             LOG("Error registering call(setBootloaderPattern_) in IARM.. error code : %d\n",err);
             break;
         }
+
+	err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_SetBlSplashScreen, mfrSetBlSplashScreen_);
+	if(IARM_RESULT_SUCCESS != err)
+	{
+		LOG("Error registering call(mfrSetBlSplashScreen) in IARM.. error code : %d\n",err);
+		break;
+	}
+
+	err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_ClearBlSplashScreen, mfrClearBlSplashScreen_);
+	if(IARM_RESULT_SUCCESS != err)
+	{
+		LOG("Error registering call(mfrClearBlSplashScreen) in IARM.. error code : %d\n",err);
+		break;
+	}
 #ifdef ENABLE_MFR_WIFI
 	err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_WIFI_EraseAllData, mfrWifiEraseAllData_);
 

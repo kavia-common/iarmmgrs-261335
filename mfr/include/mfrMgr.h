@@ -109,6 +109,8 @@
 #define IARM_BUS_MFRLIB_API_WIFI_EraseAllData  		"mfrWifiEraseAllData"
 #define IARM_BUS_MFRLIB_API_WIFI_Credentials   		"mfrWifiCredentials"
 #define IARM_BUS_MFRLIB_COMMON_API_WriteImageCb "WriteImageCb"         /*!< This method shall be implemented by the caller calling WriteImage*/
+#define IARM_BUS_MFRLIB_API_SetBlSplashScreen       "mfrSetBlSplashScreen"      /*!< Method to flash the BL_OSD splash screen */
+#define IARM_BUS_MFRLIB_API_ClearBlSplashScreen     "mfrClearBlSplashScreen"    /*!< Method to clear and use the default BL_OSD splash screen */
 /*! Data size management need to be improved */
 #define MAX_SERIALIZED_BUF 2048
 #define MAX_BUF 255
@@ -154,6 +156,11 @@ typedef struct _IARM_BUS_MFRLIB_API_WIFI_Credentials_Param_t{
 typedef struct _IARM_Bus_MFRLib_SetBLPattern_Param_t{
     mfrBlPattern_t pattern;
 } IARM_Bus_MFRLib_SetBLPattern_Param_t;
+
+/* Splash Screen File path as parameter for apis to set bl osd */
+typedef struct _IARM_Bus_MFRLib_SetBLSplashScreen_Param{
+	char path[MAX_BUF];
+} IARM_Bus_MFRLib_SetBLSplashScreen_Param_t;
 
 #endif //_MFR_MGR_H_
 
