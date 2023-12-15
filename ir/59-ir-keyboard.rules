@@ -1,1 +1,1 @@
-SUBSYSTEM=="input", NAME="uinput-remote" ENV{ID_INPUT_KEYBOARD}="1"
+SUBSYSTEM=="input", ENV{ID_INPUT_KEYBOARD}="1"
