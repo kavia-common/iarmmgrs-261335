@@ -258,9 +258,9 @@ static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                          dsleep_delay_event_src = g_timeout_add_seconds ((guint) deep_sleep_delay_timeout,deep_sleep_delay_timer_fn,deepSleepMgr_Loop); 
                     }
                     else{
-                        LOG("Enter to Deep sleep Mode..stop Receiver with sleep 10 before DS \r\n");       
-                        system("sleep 5");
-                        if ((stat("/lib/systemd/system/lxc.service", &buf) == 0) && (stat("/opt/lxc_service_disabled",&buf) !=0))
+                        LOG("Enter to Deep sleep Mode..stop Receiver with sleep 2 before DS \r\n");       
+                        system("sleep 2");
+		 	if ((stat("/lib/systemd/system/lxc.service", &buf) == 0) && (stat("/opt/lxc_service_disabled",&buf) !=0))
                         {
                             LOG("stopping lxc service\r\n");
                             system("systemctl stop lxc.service");
