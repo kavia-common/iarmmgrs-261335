@@ -38,6 +38,7 @@ extern "C"
 
 #include "mfr_temperature.h"
 #include "plat_power.h"
+#include "therm_mon.h"
 #include "pwrlogger.h"
 
 
