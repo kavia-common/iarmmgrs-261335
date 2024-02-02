@@ -18,90 +18,256 @@
 */
 
 /**
- * @defgroup IARM_PLAT_POWER_API Power Manager (HAL Types and Public API)
- * Described herein are the IARM-Bus HAL types and functions that are part of the Power
- * Manager application. This manager monitors Power IR key events and reacts to power
- * state changes based on  RDK Power Management Specification. It dispatches
- * Power Mode Change events to IARM-Bus. All listeners should releases resources when
- * entering POWER OFF/STANDBY state and re-acquire them when entering POWER ON state.
- * @ingroup IARMMGR_HAL
+ * @addtogroup HPK Hardware Porting Kit
+ * @{
+ * @par The Hardware Porting Kit
+ * HPK is the next evolution of the well-defined Hardware Abstraction Layer
+ * (HAL), but augmented with more comprehensive documentation and test suites
+ * that OEM or SOC vendors can use to self-certify their ports before taking
+ * them to RDKM for validation or to an operator for final integration and
+ * deployment. The Hardware Porting Kit effectively enables an OEM and/or SOC
+ * vendor to self-certify their own Video Accelerator devices, with minimal RDKM
+ * assistance.
+ *
  */
 
 /**
-* @defgroup iarmmgrs
-* @{
-* @defgroup hal
-* @{
-**/
+ * @defgroup POWER_MANAGER Power Manager Module
+ * @{
+ */
 
+/**
+ * @defgroup POWER_MANAGER_HAL Power Manager HAL
+ * @{
+ * Described herein are the PWRMGR_HAL HAL types and functions that are part of the Power
+ * Manager HAL. All listeners should releases resources when
+ * entering POWER OFF/STANDBY state and re-acquire them when entering POWER ON state.
+ */
 
-#ifndef _POWERMGR_PLAT_H
-#define _POWERMGR_PLAT_H
-#include "pwrMgr.h"
+/**
+ * @defgroup PLAT_POWER_H Plat Power
+ * @{
+ */
+
+/**
+ * @file plat_power.h
+ *
+ * @par Abbreviations
+ * - HAL:     Hardware Abstraction Layer
+ * - CPE:     Customer Premises Equipment
+ * - CPU:     Central Processing Unit
+ * 
+ *
+ * @par Implementation Notes
+ * -# None
+ *
+ */
+
+#ifndef __POWERMGR_PLAT_H__
+#define __POWERMGR_PLAT_H__
 #ifdef __cplusplus
 extern "C"
 {
 #endif
+#include <stdbool.h>
+#include <stdint.h>
+/**
+ * @brief Power manager API status codes
+ * 
+ * A non-zero value indicates an error
+*/
+typedef enum
+{
+    PWRMGR_SUCCESS = 0,             /*!< Success */
+    PWRMGR_INVALID_ARGUMENT,        /*!< Invalid Argument */
+    PWRMGR_ALREADY_INITIALIZED,     /*!< Module already initialized */
+    PWRMGR_NOT_INITIALIZED,         /*!< Module is not  initialized */
+    PWRMGR_INIT_FAILURE,            /*!< Module has failed to initialize */
+    PWRMGR_SET_FAILURE,             /*!< Module failed to set the power state */
+    PWRMGR_GET_FAILURE,             /*!< Module failed to get the power state */
+    PWRMGR_OPERATION_NOT_SUPPORTED, /*!< Operation not supported */
+    PWRMGR_TERM_FAILURE,            /*!< Module failed to terminate */
+    PWRMGR_MAX                      /*!< Out of range - required to be the last item of the enum */
+} pmStatus_t;
 
 /**
- * @addtogroup IARM_PLAT_POWER_API
- * @{
- */
-/**
- * @todo Should a callback function mode and registration API be added here?
- */
-
- /** @addtogroup IARM_BUS_PWRMGR_HAL_API IARM-Bus HAL Power Manager API.
- *  @ingroup IARM_BUS
- *
- *  Described herein are the IARM-Bus HAL types and functions that are part of the Power
- *  Manager application. This manager monitors Power IR key events and reacts to power
- *  state changes based on Comcast RDK Power Management Specification. It dispatches
- *  Power Mode Change events to IARM-Bus. All listeners should releases resources when
- *  entering POWER OFF/STANDBY state and re-acquire them when entering POWER ON state.
- *
- *  @{
- */
+ * @brief All possible power states
+*/
+typedef enum _Daemon_PowerState_t
+{
+    PWRMGR_POWERSTATE_OFF,                  /*!< Power state OFF */
+    PWRMGR_POWERSTATE_STANDBY,              /*!< Power state STANDBY */
+    PWRMGR_POWERSTATE_ON,                   /*!< Power state ON */
+    PWRMGR_POWERSTATE_STANDBY_LIGHT_SLEEP,  /*!< Power state Standby Light Sleep */
+    PWRMGR_POWERSTATE_STANDBY_DEEP_SLEEP,   /*!< Power state DeepSleep power saving mode */
+    PWRMGR_POWERSTATE_MAX                   /*!< Out of range - required to be the last item of the enum */
+} PWRMgr_PowerState_t;
 
 /**
- * @todo Should a callback function mode and registration API be added here?
+ *  @brief Enumerator which represents the  possible wakeup sources
  */
+typedef enum _PWRMGR_WakeupSrcType_t
+{
+    PWRMGR_WAKEUPSRC_VOICE = 0,            /*!< Voice wake up */
+    PWRMGR_WAKEUPSRC_PRESENCE_DETECTION,   /*!< Presence Detection wake up */
+    PWRMGR_WAKEUPSRC_BLUETOOTH,            /*!< Bluetooth wake up */
+    PWRMGR_WAKEUPSRC_WIFI,                 /*!< Wifi wake up */
+    PWRMGR_WAKEUPSRC_IR,                   /*!< IR wake up */
+    PWRMGR_WAKEUPSRC_POWER_KEY,            /*!< Power key wake up */
+    PWRMGR_WAKEUPSRC_TIMER,                /*!< Timer wake up */
+    PWRMGR_WAKEUPSRC_CEC,                  /*!< CEC wake up */
+    PWRMGR_WAKEUPSRC_LAN,                  /*!< LAN wake up */
+    PWRMGR_WAKEUPSRC_MAX                   /*!< Out of range - required to be the last item of the enum */
+} PWRMGR_WakeupSrcType_t;
 
 /**
- * @brief Initialize the underlying Power Management module.
+ * @brief Initializes the underlying Power Management module
  *
  * This function must initialize all aspects of the CPE's Power Management module.
  *
- * @return    Returns the status of the operation
- * @retval    0 if successful, appropiate error code otherwise.
+ * @return    pmStatus_t                    - Status
+ * @retval    PWRMGR_SUCCESS                - Success
+ * @retval    PWRMGR_ALREADY_INITIALIZED    - Function is already initialized
+ * @retval    PWRMGR_INIT_FAILURE           - Function has failed to properly initialize
+ * 
  */
-int PLAT_INIT(void);
+pmStatus_t PLAT_INIT( void );
 
 /**
- * @brief This API sets the CPE Power State.
+ * @brief Sets the CPE Power State
  *
- * This function sets the CPE's current power state to the specified state.
+ * This fumction is just required to hold the value of the current power state status.
  *
- * @param[in]  newState   The power state to which to set the CPE.
+ * @param[in]  newState - The new power state value
  *
- * @return    Returns the status of the operation.
- * @retval    0 if successful, appropiate error code otherwise.
+ * @return    pmStatus_t                - Status
+ * @retval    PWRMGR_SUCCESS            - Success
+ * @retval    PWRMGR_NOT_INITIALIZED    - Module is not initialised
+ * @retval    PWRMGR_INVALID_ARGUMENT   - Parameter passed to this function is invalid
+ * @retval    PWRMGR_SET_FAILURE        - Failed to update
+ * 
+ * @pre PLAT_INIT() must be called before calling this API
+ * 
+ * @warning This API is Not thread safe
+ * 
+ * @see PLAT_API_GetPowerState(), PWRMgr_PowerState_t
+ * 
  */
-int PLAT_API_SetPowerState(IARM_Bus_PWRMgr_PowerState_t newState);
+pmStatus_t PLAT_API_SetPowerState( PWRMgr_PowerState_t newState );
 
 /**
- * @brief This function is used to get the CPE Power State.
+ * @brief Gets the CPE Power State
  *
- * This function returns the current power state of the CPE.
+ * @param[out] curState  - The current power state of the CPE
  *
- * @param[in] curState The address of a location to hold the current power state of the CPE on return.
- *
- * @return Returns the status of the operation.
- * @retval 0 if successful, appropiate error code otherwise.
+ * @return    pmStatus_t                - Status
+ * @retval    PWRMGR_SUCCESS            - Success
+ * @retval    PWRMGR_NOT_INITIALIZED    - Module is not initialised
+ * @retval    PWRMGR_INVALID_ARGUMENT   - Parameter passed to this function is invalid
+ * @retval    PWRMGR_GET_FAILURE        - Failed to get
+ * 
+ * @pre PLAT_INIT() must be called before calling this API
+ * 
+ * @warning This API is Not thread safe
+ * 
+ * @see PLAT_API_SetPowerState(), PWRMgr_PowerState_t
+ * 
  */
-int PLAT_API_GetPowerState(IARM_Bus_PWRMgr_PowerState_t *curState);
+pmStatus_t PLAT_API_GetPowerState( PWRMgr_PowerState_t *curState );
+
+/**
+ * @brief Enables or disables the Wakeup source type
+ *
+ * @param [in] srcType  - Wake up source type
+ * @param [in] enable   - Enable or disable Wake up source
+ *                        True for enabled, false for disabled
+ * 
+ * @return    pmStatus_t                        - Status
+ * @retval    PWRMGR_SUCCESS                    - Success
+ * @retval    PWRMGR_NOT_INITIALIZED            - Module is not initialised
+ * @retval    PWRMGR_OPERATION_NOT_SUPPORTED    - Wake up source type not supported
+ * @retval    PWRMGR_INVALID_ARGUMENT           - Parameter passed to this function is invalid
+ * @retval    PWRMGR_SET_FAILURE                - Failed to  power state
+ * 
+ * @pre PLAT_INIT() must be called before calling this API
+ * 
+ * @warning This API is Not thread safe
+ * 
+ * @see PLAT_API_GetWakeupSrc(), PWRMGR_WakeupSrcType_t
+ */
+pmStatus_t PLAT_API_SetWakeupSrc( PWRMGR_WakeupSrcType_t srcType, bool  enable );
+
+/**
+ * @brief Checks if the wake up source is enabled or disabled for the device
+ *
+ * @param [in] srcType  - Wake up source type
+ * @param [out] enable  - Variable to store if wake up source type is enabled or disabled
+ *                        True for enabled, false for disabled
+ * 
+ * @return    pmStatus_t                        - Status
+ * @retval    PWRMGR_SUCCESS                    - Success
+ * @retval    PWRMGR_NOT_INITIALIZED            - Module is not initialised
+ * @retval    PWRMGR_OPERATION_NOT_SUPPORTED    - Wake up source type not supported
+ * @retval    PWRMGR_INVALID_ARGUMENT           - Parameter passed to this function is invalid
+ * @retval    PWRMGR_GET_FAILURE                - Failed to get
+ * 
+ * @pre PLAT_INIT() must be called before calling this API
+ * 
+ * @warning This API is Not thread safe
+ * 
+ * @see PWRMGR_WakeupSrcType_t, PLAT_API_SetWakeupSrc()
+ */
+pmStatus_t PLAT_API_GetWakeupSrc( PWRMGR_WakeupSrcType_t srcType, bool  *enable );
+
+/**
+ * @brief Resets the power state of the device
+ * 
+ * @note PLAT_Reset() will be deprecated.
+ *
+ * @param[in] newState  - The state to be set
+ * 
+ * @return    pmStatus_t                - Status
+ * @retval    PWRMGR_SUCCESS            - Success
+ * @retval    PWRMGR_NOT_INITIALIZED    - Module is not initialised
+ * @retval    PWRMGR_INVALID_ARGUMENT   - Parameter passed to this function is invalid
+ * @retval    PWRMGR_SET_FAILURE        - Failed to update
+ * 
+ * @pre PLAT_INIT() must be called before calling this API
+ * 
+ * @warning This API is Not thread safe
+ *
+ * @see PWRMgr_PowerState_t
+ * 
+ */
+pmStatus_t PLAT_Reset( PWRMgr_PowerState_t newState );
+
+/**
+ * @brief Terminates the CPE Power Management module
+ *
+ * All data structures used within Power Management module must be reset and release any
+ * Power Management specific handles and resources.
+ * 
+ * @return    pmStatus_t              - Status
+ * @retval    PWRMGR_SUCCESS          - Success
+ * @retval    PWRMGR_NOT_INITIALIZED  - Function is already initialized
+ * @retval    PWRMGR_TERM_FAILURE     - Module failed to terminate
+ * 
+ * @pre PLAT_INIT() must be called before calling this API
+ * 
+ */
+pmStatus_t PLAT_TERM( void );
+
 
 #ifdef ENABLE_THERMAL_PROTECTION
+/**
+ *  @brief Enumerator which represents the  possible temeperature states
+ */
+typedef enum _PWRMgr_ThermalState_t{
+    PWRMGR_TEMPERATURE_NORMAL = 0,    /* Temp is within normal operating range */
+    PWRMGR_TEMPERATURE_HIGH,          /* Temp is high, but just a warning as device can still operate */
+    PWRMGR_TEMPERATURE_CRITICAL       /* Temp is critical, should trigger a thermal reset */
+} PWRMgr_ThermalState_t;
+
 
 /**
  * @brief Get the  current temperature of the core.
@@ -115,8 +281,7 @@ int PLAT_API_GetPowerState(IARM_Bus_PWRMgr_PowerState_t *curState);
  * @return Returns the status of the operation.
  * @retval 0 if successful, appropiate error code otherwise.
 */
-int PLAT_API_GetTemperature(IARM_Bus_PWRMgr_ThermalState_t *curState, float *curTemperature, float *wifiTemperature);
-
+int PLAT_API_GetTemperature(PWRMgr_ThermalState_t *curState, float *curTemperature, float *wifiTemperature);
 /**
  * @brief Set temperature thresholds which will determine the state returned from a call to mfrGetTemperature.
  *
@@ -129,7 +294,6 @@ int PLAT_API_GetTemperature(IARM_Bus_PWRMgr_ThermalState_t *curState, float *cur
  * @retval  0 if successful, appropiate error code otherwise.
  */
 int PLAT_API_SetTempThresholds(float tempHigh, float tempCritical);
-
 /**
  * @brief Get temperature thresholds which will determine the state returned from a call to mfrGetTemperature.
  *
@@ -142,7 +306,6 @@ int PLAT_API_SetTempThresholds(float tempHigh, float tempCritical);
  * @retval 0 if successful, appropiate error code otherwise.
  */
 int PLAT_API_GetTempThresholds(float *tempHigh, float *tempCritical);
-
 /**
  * @brief Get clock speeds for this device for the given states
  *
@@ -153,7 +316,6 @@ int PLAT_API_GetTempThresholds(float *tempHigh, float *tempCritical);
  * @return 1 if operation is attempted 0 otherwise
  */
 int PLAT_API_DetemineClockSpeeds(uint32_t *cpu_rate_Normal, uint32_t *cpu_rate_Scaled, uint32_t *cpu_rate_Minimal);
-
 /**
  * @brief This API sets the clock speed of the CPU.
  * @param [in] speed  One of the predefined parameters to set the clock speed.
@@ -162,7 +324,6 @@ int PLAT_API_DetemineClockSpeeds(uint32_t *cpu_rate_Normal, uint32_t *cpu_rate_S
  * @retval returns 1, if operation is attempted and 0 otherwise
  */
 int PLAT_API_SetClockSpeed(uint32_t speed);
-
 /**
  * @brief This API returns the clock speed of the CPU
  *
@@ -170,54 +331,14 @@ int PLAT_API_SetClockSpeed(uint32_t speed);
  * @return Returns the current clock speed.
  */
 int PLAT_API_GetClockSpeed(uint32_t *speed);
-
 #endif //ENABLE_THERMAL_PROTECTION
-
-
-/**
- * @brief This API used to enable or disable the Wakeup source type.
- *
- * @param [in] srcType Source type to be enabled or disabled
- * @param [in] enable Bool value indicating to enable or disable the source type.
- * @return Returns the status of the API execution
- * @retval 0 for success, 1 for unsupported source type, negative value for error cases.
- */
-int32_t PLAT_API_SetWakeupSrc(WakeupSrcType_t srcType, bool  enable);
-
-/**
- * @brief This API used get if the wake up source is enabled or disabled for the device.
- *
- * @param [in] srcType Source type to be enabled or disabled
- * @param [out] enable Bool value indicating to enable or disable the source type.
- * @return Returns the status of the API execution
- * @retval 0 for success, 1 for unsupported source type, negative value for error cases.
- */
-int32_t PLAT_API_GetWakeupSrc(WakeupSrcType_t srcType, bool  *enable);
-
-
-/**
- * @brief This API resets the power state of the device.
- *
- * @param[in] newState The state to be set.
- * The input paramter is not in use.
- */
-void PLAT_Reset(IARM_Bus_PWRMgr_PowerState_t newState);
-
-/**
- * @brief This API terminates the power management  module.
- *
- * This function must terminate the CPE Power Management module. It must reset any data
- * structures used within Power Management module and release any Power Management
- * specific handles and resources.
- */
-void PLAT_TERM(void);
-
-/** @} */ //End of Doxygen Tag
 
 #ifdef __cplusplus
 }
 #endif
-#endif
+#endif // End of __POWERMGR_PLAT_H__
 
-/** @} */
-/** @} */
+/** @} */ // End of PLAT_POWER_H
+/** @} */ // End of POWER_MANAGER_HAL
+/** @} */ // End of POWER_MANAGER
+/** @} */ // End of HPK

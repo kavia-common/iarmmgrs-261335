@@ -49,8 +49,8 @@
  * @par The Event Data contains
  * @n
  * @code
- *     IARM_Bus_PWRMgr_PowerState_t curState; // current power state
- *     IARM_Bus_PWRMgr_PowerState_t newState; // A new power state
+ *     PWRMgr_PowerState_t curState; // current power state
+ *     PWRMgr_PowerState_t newState; // A new power state
  *     unsigned int timeout; //Timeout
  * @endcode
  *
@@ -136,6 +136,7 @@
 #ifndef _IARM_PWRMGR_INTERNAL_
 #define _IARM_PWRMGR_INTERNAL_
 #include "libIARM.h"
+#include "pwrMgr.h"
 IARM_Result_t PWRMgr_Start(int argc, char *argv[]);
 IARM_Result_t PWRMgr_Loop();
 IARM_Result_t PWRMgr_Stop(void);

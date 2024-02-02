@@ -160,7 +160,7 @@ int PLAT_API_GetClockSpeed(uint32_t *speed)
     return 1;
 }
 
-int PLAT_API_GetTemperature(IARM_Bus_PWRMgr_ThermalState_t *curState, float *curTemperature, float *wifiTemperature)
+int PLAT_API_GetTemperature(PWRMgr_ThermalState_t *curState, float *curTemperature, float *wifiTemperature)
 {
     mfrTemperatureState_t state;
     int temperatureValue;
@@ -202,7 +202,7 @@ int PLAT_API_GetTemperature(IARM_Bus_PWRMgr_ThermalState_t *curState, float *cur
     if (result == mfrERR_NONE)
     {
         LOG("[%s] Got MFR Temperatures SoC:%d Wifi:%d\n", __FUNCTION__, temperatureValue, wifiTempValue);
-        *curState = (IARM_Bus_PWRMgr_ThermalState_t )state;
+        *curState = (PWRMgr_ThermalState_t )state;
         *curTemperature = temperatureValue;
         *wifiTemperature = wifiTempValue;
         retValue = 1;

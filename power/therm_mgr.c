@@ -502,7 +502,7 @@ static void *_PollThermalLevels(void *)
 
     while(TRUE)
     {
-       int result = PLAT_API_GetTemperature(&state, &current_Temp, &current_WifiTemp);//cur_Thermal_Level
+       int result = PLAT_API_GetTemperature((PWRMgr_ThermalState_t*)&state, &current_Temp, &current_WifiTemp);//cur_Thermal_Level
        if(result)
        {
                if(cur_Thermal_Level != state)//State changed, need to broadcast

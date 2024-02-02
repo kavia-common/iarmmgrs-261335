@@ -330,6 +330,29 @@ typedef struct _IARM_Bus_PWRMgr_WakeupSrcConfig_Param_t{
 #define IARM_BUS_PWRMGR_API_handleDeepsleepTimeoutWakeup 		"handleDeepsleepTimeoutWakeup" /*!< Invoke when deepsleep timeout occurs*/
 
 
+#define IARM_BUS_DEEPSLEEPMGR_NAME 				"DEEPSLEEPMgr"  /*!< Power manager IARM bus name */
+
+typedef enum _DeepSleepStatus_t {
+    DeepSleepStatus_Failed = -1,        /*!< Deepsleep operation  failed*/
+    DeepSleepStatus_NotStarted = 0,        /*!< Deepsleep operation not started*/
+    DeepSleepStatus_InProgress,        /*!< Deepsleep operation in progress */
+    DeepSleepStatus_Completed,        /*!< Deepsleep operation completed */
+} DeepSleepStatus_t;
+
+/** Sets the timer for deep sleep ,timer is set explicitly by client of deep sleep manager,
+ * then the STB will accept the timer value, and go to sleep when sleep timer is expired.
+ */
+#define IARM_BUS_DEEPSLEEPMGR_API_SetDeepSleepTimer		"SetDeepSleepTimer"
+#define IARM_BUS_DEEPSLEEPMGR_API_GetLastWakeupReason		"GetLastWakeupReason"
+#define IARM_BUS_DEEPSLEEPMGR_API_GetLastWakeupKeyCode		"GetLastWakeupKeycode"
+
+/**
+ * @brief Structure which holds the Deep sleep manager timeout.
+ */
+typedef struct _IARM_Bus_DeepSleepMgr_SetDeepSleepTimer_Param_t {
+	unsigned int timeout;        /*!< Timeout for deep sleep in seconds*/
+} IARM_Bus_DeepSleepMgr_SetDeepSleepTimer_Param_t;
+
 #ifdef __cplusplus
 }
 #endif

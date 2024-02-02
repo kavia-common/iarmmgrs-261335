@@ -309,7 +309,7 @@ static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                                nwStandbyMode_gs?("Enabled"):("Disabled"));
 #endif
                             LOG("Device entered to Deep sleep Mode.. \r\n");
-                            status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup);
+                            status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup, nwStandbyMode_gs);
 
                             LOG("Device resumed from Deep sleep Mode.status :%d  \r\n",status);
 
@@ -494,7 +494,7 @@ static gboolean deep_sleep_delay_timer_fn(gpointer data)
 #endif
     }
     bool userWakeup = 0;
-    status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup);
+    status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup, false);
     if(status != 0)
     {
        LOG("deep_sleep_delay_timer_fn: Failed to enter deepsleep state \n");
@@ -520,7 +520,7 @@ static IARM_Result_t _GetLastWakeupReason(void *arg)
 
 static IARM_Result_t _GetLastWakeupKeyCode(void *arg)
 {
-	IARM_Bus_DeepSleepMgr_WakeupKeyCode_Param_t *wakeupKeyCode = (IARM_Bus_DeepSleepMgr_WakeupKeyCode_Param_t *)arg;
+	DeepSleepMgr_WakeupKeyCode_Param_t *wakeupKeyCode = (DeepSleepMgr_WakeupKeyCode_Param_t *)arg;
 	int status = PLAT_DS_GetLastWakeupKeyCode(wakeupKeyCode);
 	return (IARM_Result_t)status;
 

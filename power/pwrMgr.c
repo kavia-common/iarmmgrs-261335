@@ -1179,7 +1179,7 @@ static IARM_Result_t _SetPowerState(void *arg)
 		}
 #endif
 		/* Independent of Deep sleep */
-		PLAT_API_SetPowerState(newState);
+		PLAT_API_SetPowerState((PWRMgr_PowerState_t)newState);
 
 		/*  * Power Change Event 
 		 * Used by Deep sleep and HDMI CEC. 
@@ -1313,7 +1313,7 @@ static IARM_Result_t _SetWakeupSrcConfig(void *arg)
             if(param->srcType & (1<<src) )
             {
                 LOG("[PwrMgr] Setting WakeupSrcConfiguration for src type %d to %d\r\n", src,(param->config & (1<<src)));
-                result = PLAT_API_SetWakeupSrc((WakeupSrcType_t)src, (bool)(param->config & (1<<src)));
+                result = PLAT_API_SetWakeupSrc((PWRMGR_WakeupSrcType_t)src, (bool)(param->config & (1<<src)));
                 if(result<0)
                 {
                     LOG("[PwrMgr] Setting WakeupSrcConfiguration for src type %d failed\n", src);
@@ -1347,7 +1347,7 @@ static IARM_Result_t _GetWakeupSrcConfig(void *arg)
         for (uint32_t src=WAKEUPSRC_VOICE; src < WAKEUPSRC_MAX; src++)
         {
             LOG("[PwrMgr] Getting WakeupSrcConfiguration for src type %d\r\n",src);
-            result = PLAT_API_GetWakeupSrc((WakeupSrcType_t)src,&enabled);
+            result = PLAT_API_GetWakeupSrc((PWRMGR_WakeupSrcType_t)src,&enabled);
             if(result == 0)
             {
                 param->srcType |= (1<<src);
@@ -1673,8 +1673,8 @@ static int _InitSettings(const char *settingsFile)
                                #endif
                                #ifdef ENABLE_LLAMA_PLATCO_SKY_XIONE
                                    nwStandbyMode_gs = pSettings->nwStandbyMode;
-                                   PLAT_API_SetWakeupSrc(WAKEUPSRC_LAN,nwStandbyMode_gs);
-                                   PLAT_API_SetWakeupSrc(WAKEUPSRC_WIFI,nwStandbyMode_gs);
+                                   PLAT_API_SetWakeupSrc((PWRMGR_WakeupSrcType_t)WAKEUPSRC_LAN,nwStandbyMode_gs);
+                                   PLAT_API_SetWakeupSrc((PWRMGR_WakeupSrcType_t)WAKEUPSRC_WIFI,nwStandbyMode_gs);
 
                                     __TIMESTAMP();LOG("Persisted network standby mode is: %s \r\n", nwStandbyMode_gs?("Enabled"):("Disabled"));
                                #endif
@@ -1835,7 +1835,7 @@ static int _InitSettings(const char *settingsFile)
                 ux->applyPostRebootConfig(pSettings->powerState, g_last_known_power_state); // This will set up ports, lights and bootloader pattern internally.
 
        	    IARM_Bus_PWRMgr_PowerState_t state;
-            ret = PLAT_API_GetPowerState(&state);
+            ret = PLAT_API_GetPowerState((PWRMgr_PowerState_t*)&state);
             if (ret == 0) {
                 if (pSettings->powerState == state) {
                     LOG("PowerState is already sync'd with hardware to %d\r\n", state);
@@ -1847,9 +1847,9 @@ static int _InitSettings(const char *settingsFile)
                         loopCount++;
                         if(nullptr == ux) // Since ux_controller is not supported, ports need to be set up explicitly.
                             _SetAVPortsPowerState(pSettings->powerState);                        
-                        ret = PLAT_API_SetPowerState(pSettings->powerState);
+                        ret = PLAT_API_SetPowerState((PWRMgr_PowerState_t)pSettings->powerState);
                         sleep(1);
-                        PLAT_API_GetPowerState(&state);
+                        PLAT_API_GetPowerState((PWRMgr_PowerState_t*)&state);
                     } while(state != pSettings->powerState && loopCount < 10);
 
                     if (state != pSettings->powerState) {
@@ -2673,8 +2673,8 @@ static IARM_Result_t _SetNetworkStandbyMode(void *arg)
 #ifdef ENABLE_LLAMA_PLATCO_SKY_XIONE
         LOG("Setting network standbyMode: %s \r\n", param->bStandbyMode?("Enabled"):("Disabled"));
         nwStandbyMode_gs = param->bStandbyMode;
-        PLAT_API_SetWakeupSrc(WAKEUPSRC_LAN,nwStandbyMode_gs);
-        PLAT_API_SetWakeupSrc(WAKEUPSRC_WIFI,nwStandbyMode_gs);
+        PLAT_API_SetWakeupSrc((PWRMGR_WakeupSrcType_t)WAKEUPSRC_LAN,nwStandbyMode_gs);
+        PLAT_API_SetWakeupSrc((PWRMGR_WakeupSrcType_t)WAKEUPSRC_WIFI,nwStandbyMode_gs);
         m_settings.nwStandbyMode = param->bStandbyMode;
         _WriteSettings(m_settingsFile);
 
