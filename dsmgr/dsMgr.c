@@ -329,6 +329,9 @@ static void setBGColor(dsVideoBackgroundColor_t color)
 /*Event Handler for DS Manager And Sys Manager Events */
 static void _EventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len)
 {
+    /* allows dsmgr to set initial resolution irrespective of ignore edid only during boot */
+    static bool bootup_flag_enabled = true;
+
     /*Handle only Sys Manager Events */
 	if (strcmp(owner, IARM_BUS_SYSMGR_NAME)  == 0) 
 	{
@@ -401,9 +404,11 @@ static void _EventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                                                     hotplug_event_src = 0;
                                                 }
                                                 setBGColor(dsVIDEO_BGCOLOR_NONE);
-                                                if (!IsIgnoreEdid_gs) {
+						if ((!IsIgnoreEdid_gs) || bootup_flag_enabled){
                                                     _SetVideoPortResolution();
-                                                }
+						    if(bootup_flag_enabled)
+						        bootup_flag_enabled = false;
+						}
                                                 g_timeout_add_seconds((guint)1,dumpEdidOnChecksumDiff,NULL);
 					} 
 					else if (status == dsHDCP_STATUS_AUTHENTICATIONFAILURE )
@@ -412,9 +417,9 @@ static void _EventHandler(const char *owner, IARM_EventId_t eventId, void *data,
 						HDCPeventData.data.systemStates.state =  0;
                                                 setBGColor(dsVIDEO_BGCOLOR_BLUE);
                                                 bHDCPAuthenticated = false;
-                                                if (!IsIgnoreEdid_gs) {
+						if (!IsIgnoreEdid_gs) {
                                                     _SetVideoPortResolution();
-                                                }
+						}
                                                 g_timeout_add_seconds((guint)1,dumpEdidOnChecksumDiff,NULL);
 					}
 
