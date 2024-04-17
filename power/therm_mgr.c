@@ -44,6 +44,7 @@ extern "C"
 #include <unistd.h>
 #include "pwrMgr.h"
 #include "mfr_temperature.h"
+#include "therm_mon.h"
 #include "plat_power.h"
 #include "pwrlogger.h"
 #include "libIBus.h"
