@@ -1992,6 +1992,15 @@ int _SetAVPortsPowerState(IARM_Bus_PWRMgr_PowerState_t powerState)
 
     try {
         if( powerState != IARM_BUS_PWRMGR_POWERSTATE_ON ){
+
+	    device::List<device::AudioOutputPort> audioPorts =  device::Host::getInstance().getAudioOutputPorts();
+
+            for (size_t i = 0; i < audioPorts.size(); i++)
+            {
+                LOG("Disabling Audio Ports \n");
+                audioPorts.at(i).disable();
+            }
+
             if(IARM_BUS_PWRMGR_POWERSTATE_OFF != powerState)
             {
                 //We're in one of the standby modes. Certain ports may have to be left on. 
@@ -2013,14 +2022,6 @@ int _SetAVPortsPowerState(IARM_Bus_PWRMgr_PowerState_t powerState)
                     videoPorts.at(i).disable();
                 }
             }
-
-            device::List<device::AudioOutputPort> audioPorts =  device::Host::getInstance().getAudioOutputPorts();
-
-            for (size_t i = 0; i < audioPorts.size(); i++)
-            {
-                audioPorts.at(i).disable();
-            }
-            /*LOG("Disabling   the AV Ports [_SetAVPortsPowerState]\r\n");*/
         }
         else
         {
