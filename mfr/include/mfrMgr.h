@@ -111,6 +111,9 @@
 #define IARM_BUS_MFRLIB_COMMON_API_WriteImageCb "WriteImageCb"         /*!< This method shall be implemented by the caller calling WriteImage*/
 #define IARM_BUS_MFRLIB_API_SetBlSplashScreen       "mfrSetBlSplashScreen"      /*!< Method to flash the BL_OSD splash screen */
 #define IARM_BUS_MFRLIB_API_ClearBlSplashScreen     "mfrClearBlSplashScreen"    /*!< Method to clear and use the default BL_OSD splash screen */
+#define IARM_BUS_MFRLIB_API_SetFsrFlag "mfrSetFSRflag" /*!< Method to set FSR flag in FLASH */
+#define IARM_BUS_MFRLIB_API_GetFsrFlag "mfrGetFSRflag"	   /*!< Method to get FSR flag from FLASH */
+
 /*! Data size management need to be improved */
 #define MAX_SERIALIZED_BUF 2048
 #define MAX_BUF 255

@@ -622,6 +622,144 @@ static IARM_Result_t mfrClearBlSplashScreen_(void *arg)
 #endif
 }
 
+static IARM_Result_t setFSRflag_(void *arg)
+{
+    typedef mfrError_t (*mfrSetFSRflag_t)(uint16_t *);
+
+#ifndef RDK_MFRLIB_NAME
+    LOG("Please define RDK_MFRLIB_NAME\r\n");
+    return IARM_RESULT_INVALID_STATE;
+#else
+
+    static mfrSetFSRflag_t func = 0;
+
+    if (func == 0)
+    {
+        void *dllib = dlopen(RDK_MFRLIB_NAME, RTLD_LAZY);
+        if (dllib)
+        {
+            func = (mfrSetFSRflag_t) dlsym(dllib, "mfrSetFSRflag");
+            if (func)
+            {
+                LOG("mfrSetFSRflag is defined and loaded\r\n");
+            }
+            else
+            {
+                LOG("mfrSetFSRflag is not  defined \r\n");
+                dlclose(dllib);
+                return IARM_RESULT_INVALID_STATE;
+            }
+            dlclose(dllib);
+        }
+        else
+        {
+            LOG("Opening RDK_MFRLIB_NAME [%s] failed\r\n", RDK_MFRLIB_NAME);
+            return IARM_RESULT_INVALID_STATE;
+        }
+    }
+
+    IARM_Result_t retCode = IARM_RESULT_INVALID_STATE;
+    mfrError_t err = mfrERR_NONE;
+    if(NULL != arg)
+    {
+         IARM_Bus_MFRLib_FsrFlag_Param_t *tmp = (IARM_Bus_MFRLib_FsrFlag_Param_t *) arg;
+         uint16_t param = *tmp ? 1 : 0;
+         if (func)
+         {
+             err = func(&param);
+             if(mfrERR_NONE == err)
+             {
+                 LOG("[mfrMgr][%s] IARM_Bus_MFRLib_FsrFlag_Param_t success with param is %d \n",__FUNCTION__, param);
+                 retCode = IARM_RESULT_SUCCESS;
+             }
+             else
+             {
+                 LOG("[mfrMgr][%s] mfrSetFSRflag failed with error code return:%d \n",__FUNCTION__, err);
+             }
+         }
+    }
+    else
+    {
+        LOG("[mfrMgr] IARM_Bus_MFRLib_FsrFlag_Param_t IARM_RESULT_INVALID_PARAM \n");
+        retCode = IARM_RESULT_INVALID_PARAM;
+    }
+
+    return retCode;
+  
+#endif
+
+}
+
+static IARM_Result_t getFSRflag_(void *arg)
+{
+
+    typedef mfrError_t (*mfrGetFSRflag_t)(uint16_t *);
+
+#ifndef RDK_MFRLIB_NAME
+    LOG("Please define RDK_MFRLIB_NAME\r\n");
+    return IARM_RESULT_INVALID_STATE;
+#else
+
+    static mfrGetFSRflag_t func = 0;
+
+    if (func == 0)
+    {
+        void *dllib = dlopen(RDK_MFRLIB_NAME, RTLD_LAZY);
+        if (dllib)
+        {
+            func = (mfrGetFSRflag_t) dlsym(dllib, "mfrGetFSRflag");
+            if (func)
+            {
+                LOG("mfrGetFSRflag is defined and loaded\r\n");
+            }
+            else
+            {
+                LOG("mfrGetFSRflag is not  defined \r\n");
+                dlclose(dllib);
+                return IARM_RESULT_INVALID_STATE;
+            }
+            dlclose(dllib);
+        }
+        else
+        {
+            LOG("Opening RDK_MFRLIB_NAME [%s] failed\r\n", RDK_MFRLIB_NAME);
+            return IARM_RESULT_INVALID_STATE;
+        }
+    }
+
+    IARM_Result_t retCode = IARM_RESULT_INVALID_STATE;
+    mfrError_t err = mfrERR_NONE;
+    if(NULL != arg)
+    {
+
+         IARM_Bus_MFRLib_FsrFlag_Param_t *tmp = (IARM_Bus_MFRLib_FsrFlag_Param_t *) arg;
+         uint16_t param = -1;
+         if (func)
+         {
+             err = func(&param);
+             if(mfrERR_NONE == err && param != -1)
+             {
+                 LOG("[mfrMgr][%s] IARM_Bus_MFRLib_FsrFlag_Param_t success with param is %d \n",__FUNCTION__, param);
+                 *tmp = (IARM_Bus_MFRLib_FsrFlag_Param_t)param?true:false;
+                 retCode = IARM_RESULT_SUCCESS;
+             }  
+             else
+             {
+                 LOG("[mfrMgr][%s] mfrSetFSRflag failed with error code return:%d and FSRFlag:%d \n",__FUNCTION__, err, param);
+             }
+             
+         }
+    }
+    else
+    {
+        LOG("[mfrMgr] IARM_Bus_MFRLib_FsrFlag_Param_t IARM_RESULT_INVALID_PARAM \n");
+        retCode = IARM_RESULT_INVALID_PARAM;
+    }
+
+    return retCode;
+#endif
+}
+
 IARM_Result_t MFRLib_Start(void)
 {
     IARM_Result_t err = IARM_RESULT_SUCCESS;
@@ -709,6 +847,23 @@ IARM_Result_t MFRLib_Start(void)
 		LOG("Error registering call(mfrClearBlSplashScreen) in IARM.. error code : %d\n",err);
 		break;
 	}
+
+        err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_SetFsrFlag, setFSRflag_);
+
+        if(IARM_RESULT_SUCCESS != err)
+        {
+            LOG("Error registering call(mfrSetFSRflag) in IARM.. error code : %d\n",err);
+            break;
+        }
+
+        err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_GetFsrFlag, getFSRflag_);
+
+        if(IARM_RESULT_SUCCESS != err)
+        {
+            LOG("Error registering call(mfrGetFSRflag) in IARM.. error code : %d\n",err);
+            break;
+        }
+
 #ifdef ENABLE_MFR_WIFI
 	err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_WIFI_EraseAllData, mfrWifiEraseAllData_);
 

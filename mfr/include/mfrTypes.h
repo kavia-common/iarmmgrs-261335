@@ -324,6 +324,8 @@ typedef struct _mfrUpgradeStatusNotify_t
    int interval;                                          ///< number of seconds between two callbacks. 0 means invoking callback only once to report final upgrade result
 } mfrUpgradeStatusNotify_t;
 
+typedef bool IARM_Bus_MFRLib_FsrFlag_Param_t;  /* Used to set/get the flag for fullSystem reset under the FLASH area */
+
 
 /**
  * @brief Initializes the MFR library
@@ -551,6 +553,34 @@ mfrError_t mfrSetBlSplashScreen(const char *path);
  *
  */
 mfrError_t mfrClearBlSplashScreen(void);
+
+/**
+ * @brief API to set the fsr flag into the emmc raw area
+ *
+ * @param [in] params : uint16_t fsrflag to set the FSR flag
+ *
+ * @return mfrError_t                      - Status
+ * @retval mfrERR_NONE                     - Success
+ * @retval mfrERR_NOT_INITIALIZED          - Module is not initialised
+ * @retval mfrERR_INVALID_PARAM            - Parameter passed to this function is invalid
+ * @return Error Code:  Return mfrERR_NONE if operation is successful, mfrERR_GENERAL if it fails
+ *
+ **/
+mfrError_t mfrSetFSRflag(uint16_t *newFsrFlag);
+
+/**
+ * @brief API to get the fsr flag from emmc
+ *
+ * @param [in] params : uint16_t fsrflag to get the FSR flag
+ *
+ * @return mfrError_t                      - Status
+ * @retval mfrERR_NONE                     - Success
+ * @retval mfrERR_INVALID_PARAM            - Parameter passed to this function is invalid
+ * @retval mfrERR_NOT_INITIALIZED          - Module is not initialised
+ * @return Error Code:  Return mfrERR_NONE if operation is successful, mfrERR_GENERAL if it fails
+ *
+ **/
+mfrError_t mfrGetFSRflag(uint16_t *newFsrFlag);
 
 #endif
 
