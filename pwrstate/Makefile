@@ -26,8 +26,6 @@ EXECUTABLE  := pwrstate_notifier
 
 INCLUDE     =	-I.\
 		-I../pwrstate\
-		-I../ir\
-		-I../ir/include \
 		-I../hal/include \
 		-I../sysmgr/include \
 		-I$(IARM_PATH)/core/   \
@@ -42,7 +40,6 @@ INCLUDE     =	-I.\
 		-I$(GLIB_HEADER_PATH)/glib/ \
 		-I$(GLIB_CONFIG_PATH)/../lib/glib-2.0/include/ \
 
-
 ifeq ($(RDK_LOGGER_ENABLED),y)
 INCLUDE     += -I$(COMBINED_ROOT)/rdklogger/include
 LDFLAGS     += -L$(COMBINED_ROOT)/rdklogger/build/lib -lrdkloggers
@@ -51,6 +48,10 @@ CPPLAGS     += -DRDK_LOGGER_ENABLED
 endif
 
 CFLAGS      += $(INCLUDE) 
+ifeq ($(IR_DISABLE), 0)
+CFLAGS += -I../ir 
+CFLAGS += -I../ir/include
+endif
 LDFLAGS +=-Wl,-rpath,$(SDK_FSROOT)/usr/local/lib
 LDFLAGS += -L$(SDK_FSROOT)/usr/local/lib -lIARMBus -lnexus
 

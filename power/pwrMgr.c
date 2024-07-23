@@ -55,10 +55,12 @@ extern "C"
 
 #include <sys/stat.h>
 #include "iarmUtil.h"
+#ifndef DISABLE_IRMGR_SUPPORT
 #include "irMgr.h"
+#endif
+#include "comcastIrKeyCodes.h"
 #include "sysMgr.h"
 #include "dsMgr.h"
-#include "comcastIrKeyCodes.h"
 #include "libIBus.h"
 #include "plat_power.h"
 #include "pwrMgrInternal.h"
@@ -76,6 +78,11 @@ extern "C"
 #include "deepSleepMgr.h"
 #include "productTraits.h"
 #include "exception.hpp"
+
+#ifdef DISABLE_IRMGR_SUPPORT
+#include <secure_wrapper.h>
+#include <thread>
+#endif
 
 /* For glib APIs*/
 #include <glib.h>
@@ -406,8 +413,10 @@ IARM_Result_t PWRMgr_Start(int argc, char *argv[])
     IARM_Bus_RegisterCall(IARM_BUS_PWRMGR_API_SetWakeupSrcConfig, _SetWakeupSrcConfig);
     IARM_Bus_RegisterCall(IARM_BUS_PWRMGR_API_GetWakeupSrcConfig, _GetWakeupSrcConfig);
  
+ #ifndef DISABLE_IRMGR_SUPPORT
     IARM_Bus_RegisterEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_IRKEY, _irEventHandler);
     IARM_Bus_RegisterEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_CONTROL, _controlEventHandler);
+#endif
 
     IARM_Bus_RegisterEventHandler(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_EVENT_SYSTEMSTATE, _systemStateChangeHandler);
     IARM_Bus_RegisterEventHandler(IARM_BUS_DSMGR_NAME,IARM_BUS_DSMGR_EVENT_SLEEP_MODE_CHANGED,_sleepModeChangeHandler);
@@ -437,8 +446,9 @@ IARM_Result_t PWRMgr_Start(int argc, char *argv[])
 #endif
 #endif  /* NO_RF4CE */
 #endif  /* USE_UNIFIED_CONTROL_MGR_API_1 */
-		
-	initReset();
+#ifndef DISABLE_IRMGR_SUPPORT
+    initReset();
+#endif
 
     /*Register EAS handler so that we can ensure audio settings for EAS */
     IARM_Bus_RegisterCall(IARM_BUS_COMMON_API_SysModeChange,_SysModeChange);
@@ -652,7 +662,9 @@ IARM_Result_t PWRMgr_Stop(void)
         LOG("Exception Caught during [device::Manager::Initialize]\r\n");
     }
 
+#ifndef DISABLE_IRMGR_SUPPORT
     IARM_Bus_RemoveEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_IRKEY, _irEventHandler);
+#endif
 #ifndef NO_RF4CE
   #ifdef USE_UNIFIED_CONTROL_MGR_API_1
     IARM_Bus_RemoveEventHandler(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_VOICE_IARM_EVENT_SESSION_BEGIN, _speechEventHandler);
@@ -785,6 +797,7 @@ static void _systemStateChangeHandler(const char *owner, IARM_EventId_t eventId,
     }
 }
 
+#ifndef DISABLE_IRMGR_SUPPORT
 static void _irEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len)
 {
 	IARM_Bus_IRMgr_EventData_t *irEventData = (IARM_Bus_IRMgr_EventData_t*)data;
@@ -1062,6 +1075,7 @@ static void _irEventHandler(const char *owner, IARM_EventId_t eventId, void *dat
 	}
 
 }
+#endif
 
 static IARM_Result_t _SetPowerState(void *arg)
 {
@@ -1279,6 +1293,63 @@ static IARM_Result_t _GetPowerStateBeforeReboot(void *arg)
     return IARM_RESULT_SUCCESS;
 }
 
+#ifdef DISABLE_IRMGR_SUPPORT
+inline static void check_payload(const char ** input, const char * default_arg)
+{
+    if((NULL == *input) || (0 == (*input)[0]))
+    {
+        *input = default_arg;
+    }
+    return;
+}
+
+void performReboot(const char * requestor, const char * reboot_reason_custom, const char * reboot_reason_other)
+{
+    LOG("performReboot: Rebooting box now. Requestor: %s. Reboot reason: %s\n", requestor, reboot_reason_custom);
+    const char * default_arg = "unknown";
+
+    check_payload(&requestor, default_arg);
+    check_payload(&reboot_reason_custom, default_arg);
+    check_payload(&reboot_reason_other, default_arg);
+
+    IARM_Bus_PWRMgr_RebootParam_t eventData;
+    //Note: assumes caller has checked arg reboot_reason_custom and is safe to use.
+    strncpy(eventData.reboot_reason_custom, reboot_reason_custom, sizeof(eventData.reboot_reason_custom));
+    strncpy(eventData.reboot_reason_other, reboot_reason_other, sizeof(eventData.reboot_reason_other));
+    strncpy(eventData.requestor, requestor, sizeof(eventData.requestor));
+    eventData.reboot_reason_custom[sizeof(eventData.reboot_reason_custom) - 1] = '\0';
+    eventData.reboot_reason_other[sizeof(eventData.reboot_reason_other) - 1] = '\0';
+    eventData.requestor[sizeof(eventData.requestor) - 1] = '\0';
+    IARM_Bus_BroadcastEvent( IARM_BUS_PWRMGR_NAME, IARM_BUS_PWRMGR_EVENT_REBOOTING, (void *)&eventData, sizeof(eventData));
+
+    /*
+     * performReboot() can be called from the context of an RPC, and the sleep() call below can trigger RPC timeouts. So the time-consuming operations
+     * must be handled asynchronously to let this function return promptly. Make a copy of the necessary members so that they can be accessed
+     * safely from the new thread.
+     * Note: not using strndup() here as lengths of the incoming string are already sanitized.
+    */
+    char * requestor_cpy = strdup(requestor);
+    char * reboot_reason_custom_cpy = strdup(reboot_reason_custom);
+    char * reboot_reason_other_cpy = strdup(reboot_reason_other);
+
+    std::thread async_reboot_thread([requestor_cpy, reboot_reason_custom_cpy, reboot_reason_other_cpy] () {
+        v_secure_system("echo 0 > /opt/.rebootFlag");
+        sleep(5);
+        if(0 == access("/rebootNow.sh", F_OK))
+        {
+            v_secure_system("/rebootNow.sh -s '%s' -r '%s' -o '%s'", requestor_cpy, reboot_reason_custom_cpy, reboot_reason_other_cpy);
+        }
+        else
+        {
+            v_secure_system("/lib/rdk/rebootNow.sh -s '%s' -r '%s' -o '%s'", requestor_cpy, reboot_reason_custom_cpy, reboot_reason_other_cpy);
+        }
+        free(requestor_cpy);
+        free(reboot_reason_custom_cpy);
+        free(reboot_reason_other_cpy);
+    });
+    async_reboot_thread.detach();
+}
+#endif
 
 static IARM_Result_t _HandleReboot(void *arg)
 {
@@ -2334,7 +2405,7 @@ static void _gpMessageHandler(const char *owner, IARM_EventId_t eventId, void *d
 #endif
 #endif  /* USE_UNIFIED_CONTROL_MGR_API_1 */
 #endif  /* NO_RF4CE */
-
+#ifndef DISABLE_IRMGR_SUPPORT
 static void _controlEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len)
 {
     IARM_Bus_IRMgr_EventData_t *irEventData = (IARM_Bus_IRMgr_EventData_t*)data;
@@ -2373,11 +2444,17 @@ static void _controlEventHandler(const char *owner, IARM_EventId_t eventId, void
         }
     }
 }
+#endif
 
 #ifndef NO_RF4CE
 static void _speechEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len)
 {
     IARM_Bus_PWRMgr_GetPowerState_Param_t powerState;
+#ifdef DISABLE_IRMGR_SUPPORT
+    IARM_Bus_PWRMgr_SetPowerState_Param_t param;
+    IARM_Result_t retCode;
+#endif
+
     _GetPowerState((void *)&powerState);
     __TIMESTAMP();LOG("pwrMgr: Voice event handler, eventId: %d.\n", (int)eventId);
 #ifdef USE_UNIFIED_CONTROL_MGR_API_1
@@ -2399,10 +2476,30 @@ static void _speechEventHandler(const char *owner, IARM_EventId_t eventId, void 
 #endif /* USE_UNIFIED_RF4CE_MGR_API_4 */
 #endif /* USE_UNIFIED_CONTROL_MGR_API_1 */
     {
+#ifdef DISABLE_IRMGR_SUPPORT
+        if(powerState.curState == IARM_BUS_PWRMGR_POWERSTATE_ON)
+        {
+            LOG(" Got Voice command. Set Power state to STANDBY \n");
+            param.newState = IARM_BUS_PWRMGR_POWERSTATE_STANDBY_LIGHT_SLEEP;
+        }
+        else if (powerState.curState != IARM_BUS_PWRMGR_POWERSTATE_ON)
+        {
+            LOG(" Got Voice command. Set Power state to ON \n");
+            param.newState = IARM_BUS_PWRMGR_POWERSTATE_ON;
+        }
+
+        LOG("calling _SetPowerState() with   param.newState= %d\n", param.newState);
+        retCode = _SetPowerState((void *)&param);
+        if(retCode != IARM_RESULT_SUCCESS )
+        {
+            LOG(" ERROR: _SetPowerState() call failed with retCode=%d\n", retCode);
+        }
+#else
         IARM_Bus_IRMgr_EventData_t irEventData;
         irEventData.data.irkey.keyCode = KED_POWER;
         irEventData.data.irkey.keyType = KET_KEYUP;
         _irEventHandler(owner,eventId,(void*)&irEventData,len);
+#endif
     }
 }
 #endif /* NO_RF4CE */

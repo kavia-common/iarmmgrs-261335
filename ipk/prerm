@@ -25,8 +25,8 @@ fi
 
 if type systemctl >/dev/null 2>/dev/null; then
 	if [ -z "$D" ]; then
-		systemctl stop diskmgr.service irmgr.service pwrmgrSwitch.service pwrmgr.service pwrmgr2.service dsmgr.service sysmgr.service tr69bus.service deviceupdatemgr.service mfrmgr.service vrexmgr.service
+		systemctl stop diskmgr.service pwrmgrSwitch.service pwrmgr.service pwrmgr2.service dsmgr.service sysmgr.service tr69bus.service deviceupdatemgr.service mfrmgr.service vrexmgr.service
 	fi
 
-	systemctl $OPTS disable diskmgr.service irmgr.service pwrmgrSwitch.service pwrmgr.service pwrmgr2.service dsmgr.service sysmgr.service tr69bus.service deviceupdatemgr.service mfrmgr.service vrexmgr.service
+	systemctl $OPTS disable diskmgr.service pwrmgrSwitch.service pwrmgr.service pwrmgr2.service dsmgr.service sysmgr.service tr69bus.service deviceupdatemgr.service mfrmgr.service vrexmgr.service
 fi

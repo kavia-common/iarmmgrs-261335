@@ -22,7 +22,9 @@ install_dir := ../install/bin
 install_lib_dir := ../install/lib
 
 # List of Executable
+ifeq ($(IR_DISABLE), 0)
 exe_ir              := ir/
+endif
 exe_power           := power/
 exe_pwrstate        := pwrstate/
 ifeq ($(COMCAST_PLATFORM),XI3)
@@ -58,13 +60,17 @@ endif
 endif
 
 ifneq ($(MFR_MGR_SUPPORT),nomfrmgr)
-executable := $(exe_platform_ir) $(exe_platform_power) $(exe_platform_fp) $(exe_ir) $(exe_power) $(exe_platform_pwrstate) $(exe_pwrstate) $(exe_sysmgr) $(exe_tr69Bus) $(exe_test) $(exe_mfr) $(exe_ds)
+executable := $(exe_platform_ir) $(exe_platform_power) $(exe_platform_fp)  $(exe_power) $(exe_platform_pwrstate) $(exe_pwrstate) $(exe_sysmgr) $(exe_tr69Bus) $(exe_test) $(exe_mfr) $(exe_ds)
 ifeq ($(COMCAST_PLATFORM), XI3)
 executable += $(exe_mfr_test)
 endif 
 else	
-executable := $(exe_platform_ir) $(exe_platform_power) $(exe_platform_fp) $(exe_ir) $(exe_power) $(exe_platform_pwrstate) $(exe_pwrstate) $(exe_sysmgr) $(exe_tr69Bus) $(exe_test) $(exe_ds)
+executable := $(exe_platform_ir) $(exe_platform_power) $(exe_platform_fp) $(exe_power) $(exe_platform_pwrstate) $(exe_pwrstate) $(exe_sysmgr) $(exe_tr69Bus) $(exe_test) $(exe_ds)
 endif	
+
+ifeq ($(IR_DISABLE), 0)
+executable += $(exe_ir)
+endif
 
 ifneq ($(COMCAST_PLATFORM), RNG150)
 ifneq ($(VREX_SUPPORT), novrexmgr)
@@ -94,6 +100,7 @@ endif
 
 all: clean $(executable) install 
 
+
 $(executable):
 	$(MAKE) -C $@
 
@@ -118,7 +125,9 @@ ifeq ($(PLATFORM_SOC),broadcom)
 	cp $(exe_deepsleep)/*Main $(install_dir)
 endif
 endif
+ifeq ($(IR_DISABLE), 0)
 	cp $(exe_ir)/*Main $(install_dir)
+endif
 ifneq ($(MFR_MGR_SUPPORT),nomfrmgr)
 ifeq ($(MFR_NAME),USE_MOT_MFR)
 	cp $(exe_mfr)/*Main $(install_dir)

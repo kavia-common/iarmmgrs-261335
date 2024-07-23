@@ -34,8 +34,8 @@ package_ipk:
 	$(mkdir_p) $(IPK_GEN_STAGING_DIR)/lib/systemd/system/
 	cp -af $(abs_top_builddir)/conf/* $(IPK_GEN_STAGING_DIR)/lib/systemd/system/
 	cp -af $(IPK_GEN_STAGING_DIR)/bin/deviceUpdateMgrMain $(IPK_GEN_STAGING_DIR)/usr/bin/
-	cp -rf $(IPK_GEN_STAGING_DIR)/bin/irMgrMain $(IPK_GEN_STAGING_DIR)/usr/bin/
-	cp -P -rf $(IPK_GEN_STAGING_DIR)/lib/libuinput.* $(IPK_GEN_STAGING_DIR)/usr/lib/
+	!(test -s $(IPK_GEN_STAGING_DIR)/bin/irMgrMain) || cp -rf $(IPK_GEN_STAGING_DIR)/bin/irMgrMain $(IPK_GEN_STAGING_DIR)/usr/bin/
+	!(test -s $(IPK_GEN_STAGING_DIR)/lib/libuinput.*) || cp -P -rf $(IPK_GEN_STAGING_DIR)/lib/libuinput.* $(IPK_GEN_STAGING_DIR)/usr/lib/
 	cp -rf $(IPK_GEN_STAGING_DIR)/bin/pwrMgrMain $(IPK_GEN_STAGING_DIR)/usr/bin/
 	cp -rf $(IPK_GEN_STAGING_DIR)/bin/pwrMgrMain2 $(IPK_GEN_STAGING_DIR)/usr/bin/
 	cp -rf $(IPK_GEN_STAGING_DIR)/bin/pwrstate_notifier $(IPK_GEN_STAGING_DIR)/usr/bin/

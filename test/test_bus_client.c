@@ -25,6 +25,7 @@
 * @{
 **/
 
+#ifndef DISABLE_IRMGR_SUPPORT
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -107,7 +108,7 @@ int main()
 	IARM_Bus_Term();
 	printf("Bus Client Exiting\r\n");
 }
-
+#endif
 
 /** @} */
 /** @} */

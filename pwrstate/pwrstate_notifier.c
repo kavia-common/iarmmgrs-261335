@@ -29,8 +29,10 @@
 #include "libIBus.h"
 #include "sysMgr.h"
 #include "libIBusDaemon.h"
+#ifndef DISABLE_IRMGR_SUPPORT
 #include "irMgr.h"
 #include "comcastIrKeyCodes.h"
+#endif
 #include "pwrMgr.h"
 #include "pwrlogger.h"
 

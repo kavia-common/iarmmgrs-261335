@@ -51,8 +51,10 @@ extern "C"
 #include "deepSleepInternal.h"
 #include "libIBusDaemon.h"
 #include "deepsleeplogger.h"
+#ifndef DISABLE_IRMGR_SUPPORT
 #include "irMgr.h"
 #include "comcastIrKeyCodes.h"
+#endif
 #include "frontPanelConfig.hpp"
 #include "manager.hpp"
 
@@ -193,6 +195,51 @@ static gboolean heartbeatMsg(gpointer data)
     return TRUE;
 }
 
+#ifdef DISABLE_IRMGR_SUPPORT
+static void SetPowerState(void)
+{
+    IARM_Bus_PWRMgr_SetPowerState_Param_t pwr_param;
+    IARM_Result_t retCode;
+    
+
+#ifdef PLATCO_BOOTTO_STANDBY
+    pwr_param.newState = IARM_BUS_PWRMGR_POWERSTATE_STANDBY_LIGHT_SLEEP;
+    LOG("Set newState to IARM_BUS_PWRMGR_POWERSTATE_STANDBY_LIGHT_SLEEP \n");
+#else
+    pwr_param.newState = IARM_BUS_PWRMGR_POWERSTATE_ON;
+    LOG("Set newState to IARM_BUS_PWRMGR_POWERSTATE_ON \n");
+#endif
+
+    LOG("calling IARM_BUS_PWRMGR_API_SetPowerState with newState= %d\n", pwr_param.newState);
+    retCode = IARM_Bus_Call(IARM_BUS_PWRMGR_NAME, IARM_BUS_PWRMGR_API_SetPowerState, (void *)&pwr_param, sizeof(pwr_param));
+    if(retCode != IARM_RESULT_SUCCESS )
+    {
+        LOG(" ERROR: IARM_BUS_PWRMGR_API_SetPowerState call failed with retCode=%d\n", retCode);
+    }
+}
+
+static void* PowerStateChangeDSThread(void* arg)
+{
+    SetPowerState();
+    pthread_exit(NULL);
+}
+
+void WakeupFromDeepSleep(void)
+{
+
+    pthread_t wakeUpThreadId;
+
+    int err = pthread_create(&wakeUpThreadId, NULL, PowerStateChangeDSThread, NULL);
+    if(err != 0) {
+        LOG("PowerStateChangeDSThread thread create failed \r\n");
+    } else {
+        err = pthread_detach(wakeUpThreadId);
+        if(err != 0) {
+            LOG("PowerStateChangeDSThread thread detach failed \r\n");
+        }
+    }
+}
+#endif
 
 static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len)
 {
@@ -319,8 +366,12 @@ static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                                 retryCount++;
                                 if(retryCount >= 5)
                                 {
-                                    LOG("ERROR: Device failed to enter into Deep sleep Mode generate key event to transition to light sleep.. \r\n");
                                     IsDeviceInDeepSleep = DeepSleepStatus_Failed;
+#ifdef DISABLE_IRMGR_SUPPORT
+                                    LOG("ERROR: Device failed to enter into Deep sleep Mode. Start WakeupFromDeepSleep thread and transition to light sleep or ON.. \r\n");
+                                    WakeupFromDeepSleep();
+#else
+                                    LOG("ERROR: Device failed to enter into Deep sleep Mode generate key event to transition to light sleep.. \r\n");
                                     IARM_Bus_IRMgr_EventData_t eventData;
                                     eventData.data.irkey.keyType = KET_KEYDOWN;
                                     eventData.data.irkey.keyCode = KED_DEEPSLEEP_WAKEUP;
@@ -330,6 +381,7 @@ static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                                     IARM_Bus_BroadcastEvent(IARM_BUS_IRMGR_NAME, (IARM_EventId_t) IARM_BUS_IRMGR_EVENT_IRKEY, (void *)&eventData, sizeof(eventData));
                                     eventData.data.irkey.keyType = KET_KEYUP;
                                     IARM_Bus_BroadcastEvent(IARM_BUS_IRMGR_NAME, (IARM_EventId_t) IARM_BUS_IRMGR_EVENT_IRKEY, (void *)&eventData, sizeof(eventData));
+#endif
                                     return;
                                 }
                             }
@@ -341,6 +393,10 @@ static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                         }
                         if (userWakeup)
                         {
+#ifdef DISABLE_IRMGR_SUPPORT
+                            LOG(" Resumed due to user action. Start WakeupFromDeepSleep thread and set to transaction Light sleep or ON\n");
+                            WakeupFromDeepSleep();
+#else
                         /* Always send KED_DEEPSLEEP_WAKEUP when user action wakes the device from deep sleep. Previously this was sent
                            if we woke from a GPIO event, however there are cases where IR events aren't always passed when exiting
                            deep sleep resulting in the device not fully resuming. To resolve this we will ensure the WAKE event
@@ -355,9 +411,14 @@ static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                             IARM_Bus_BroadcastEvent(IARM_BUS_IRMGR_NAME, (IARM_EventId_t) IARM_BUS_IRMGR_EVENT_IRKEY, (void *)&eventData, sizeof(eventData));
                             eventData.data.irkey.keyType = KET_KEYUP;
                             IARM_Bus_BroadcastEvent(IARM_BUS_IRMGR_NAME, (IARM_EventId_t) IARM_BUS_IRMGR_EVENT_IRKEY, (void *)&eventData, sizeof(eventData));
+#endif
                         }
                         else {
+#ifdef DISABLE_IRMGR_SUPPORT
+                            LOG("Resumed without user action. Not calling IARM_BUS_PWRMGR_API_SetPowerState. \r\n");
+#else
                             LOG("Resumed without user action. Not sending KED_DEEPSLEEP_WAKEUP. \r\n");
+#endif
                         }
 
 #ifdef USE_WAKEUP_TIMER_EVT

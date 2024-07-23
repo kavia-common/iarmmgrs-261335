@@ -24,7 +24,6 @@ IARM        = $(includedir)/rdk/iarmbus
 IARM_MGR    = $(includedir)/rdk/iarmmgrs-hal
 
 INCLUDES = -I=$(IARM) -I=$(IARM_MGR) \
-           -I ../ir/include \
            -I ../power/include \
            -I=/usr/include/directfb \
            -I ../vrexmgr/include \
@@ -33,14 +32,8 @@ INCLUDES = -I=$(IARM) -I=$(IARM_MGR) \
 CC = $(CXX)
 
 AM_CFLAGS = $(INCLUDES) -fPIC -D_REENTRANT -Wall -DGP_VERSION_11 $(CFLAGS_CLIENT)
-
-bin_PROGRAMS = test_bus_client test_mode_change_client test_pwrMgr test_vrex_client test_ir_client test_sys_client
-
-test_bus_client_SOURCES = test_bus_client.c
-test_mode_change_client_SOURCES = test_mode_change_client.c
-test_pwrMgr_SOURCES = test_pwrMgr.c
-test_vrex_client_SOURCES = test_vrex_client.c
-test_ir_client_SOURCES = test_ir_client.c
-test_sys_client_SOURCES = test_sys_client.c
+ifeq ($(IR_DISABLE), 0)
+AM_CFLAGS +=  -I ../ir/include
+endif
 
 AM_LDFLAGS += $(LDFLAGS_CLIENT)

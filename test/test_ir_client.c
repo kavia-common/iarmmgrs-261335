@@ -24,7 +24,7 @@
 * @defgroup test
 * @{
 **/
-
+#ifndef DISABLE_IRMGR_SUPPORT
 
 #include "libIBus.h"
 #include "irMgr.h"
@@ -69,7 +69,7 @@ int main()
 	IARM_Bus_Term();
 	printf("Client Exiting\r\n");
 }
-
+#endif
 
 /** @} */
 /** @} */

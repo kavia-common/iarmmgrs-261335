@@ -27,8 +27,6 @@ INCLUDE     =	-I.\
 		-I../power/include \
 		-I../vrexmgr \
 		-I../vrexmgr/include \
-		-I../ir\
-		-I../ir/include \
 		-I../hal/include \
 		-I../sysmgr/include \
 		-I$(IARM_PATH)/core/   \
@@ -53,6 +51,11 @@ CPPLAGS     += -DRDK_LOGGER_ENABLED
 endif
 
 CFLAGS      += $(INCLUDE) 
+
+ifeq ($(IR_DISABLE), 0)
+CFLAGS += -I../ir 
+CFLAGS += -I../ir/include
+endif
 
 CFLAGS += $(_ENABLE_WAKEUP_KEY)
 CFLAGS += $(RF4CE_API)

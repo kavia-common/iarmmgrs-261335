@@ -23,6 +23,7 @@
 * @defgroup power
 * @{
 **/
+#ifndef DISABLE_IRMGR_SUPPORT
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -694,6 +695,6 @@ void performReboot(const char * requestor, const char * reboot_reason_custom, co
     });
     async_reboot_thread.detach();
 }
-
+#endif
 /** @} */
 /** @} */

@@ -27,7 +27,6 @@ IARM_MGR    = $(includedir)/rdk/iarmmgrs-hal
 INCLUDES = -I=$(IARM) -I=$(IARM_MGR) \
            -I ./include \
            -I=$(includedir)/directfb \
-           -I ../ir/include \
            -I ../power/include \
            -I ../sysmgr/include \
            -I=$(includedir)/rdk/ds \
@@ -36,6 +35,11 @@ INCLUDES = -I=$(IARM) -I=$(IARM_MGR) \
 CC = $(CXX)
 
 AM_CFLAGS = $(INCLUDES) -fPIC -D_REENTRANT -Wall -DGP_VERSION_11
+
+ifeq ($(IR_DISABLE), 0)
+AM_CFLAGS += -I../ir/include
+endif
+
 
 bin_PROGRAMS = pwrstate_notifier
 

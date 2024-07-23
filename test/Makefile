@@ -24,7 +24,6 @@ INCLUDE     :=	-I.\
 		-I$(IARM_PATH)/core/                            \
 		-I$(IARM_PATH)/core/include                      \
 		-I$(IARM_PATH)/template/include                 \
-		-I$(IARM_MGRS)/generic/ir/include                      \
 		-I$(IARM_MGRS)/generic/hal/include                      \
 		-I$(IARM_MGRS)/generic/power/include                      \
 		-I$(IARM_MGRS)/generic/mfr/include                      \
@@ -32,6 +31,10 @@ INCLUDE     :=	-I.\
 		-I$(IARM_MGRS)/generic/tr69Bus/include                      \
 		-I$(IARM_MGRS)/generic/vrexmgr/include                      \
 		-I$(DFB_ROOT)/usr/local/include/directfb 
+
+ifeq ($(IR_DISABLE), 0)
+CFLAGS += -I$(IARM_MGRS)/generic/ir/include
+endif
 
 CFLAGS      += $(INCLUDE)
 
@@ -42,10 +45,12 @@ LDFLAGS+=-L$(DFB_LIB) -L$(OPENSOURCE_BASE)/lib
 LDFLAGS+=-L$(GLIB_LIBRARY_PATH)/
 LDFLAGS+=$(GLIBS)
 
+BINARIES := test_mode_change_client test_pwrMgr test_vrex_client test_sys_client
 
-.PHONY: $(BINARIES)
-
-BINARIES    := $(patsubst %.c,%,$(wildcard *.c))
+ifeq ($(IR_DISABLE), 0)
+BINARIES += test_bus_client
+BINARIES += test_ir_client
+endif
 
 all: clean $(BINARIES)  
 	@echo "Build Finished...."
