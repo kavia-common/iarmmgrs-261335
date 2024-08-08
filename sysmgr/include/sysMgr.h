@@ -101,6 +101,7 @@
 #define _IARM_BUS_SYSMGR_H
 
 #include "libIARM.h"
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" 
@@ -124,6 +125,13 @@ typedef struct _IARM_BUS_SYSMGR_KEYCodeLoggingInfo_Param_t{
       int logStatus;                                      /*!< HDCP Profile Data */
 }IARM_BUS_SYSMGR_KEYCodeLoggingInfo_Param_t;
 
+typedef struct _IARM_BUS_SYSMGR_DeviceMgtUpdateInfo_Param_t
+{
+      char source[10];                                    /*!< Device Management Update source. Ex: rfc */
+      char type[10];                                      /*!< Device Management Update type. Ex: initial */
+      bool status;                                        /*!< Device Management Update status. true/false */
+} IARM_BUS_SYSMGR_DeviceMgtUpdateInfo_Param_t;
+  
 /*! Published Events from sys manager  */
 typedef enum _SYSMgr_EventId_t {
     IARM_BUS_SYSMGR_EVENT_SYSTEMSTATE,
@@ -138,6 +146,7 @@ typedef enum _SYSMgr_EventId_t {
 	IARM_BUS_SYSMGR_EVENT_KEYCODE_LOGGING_CHANGED,	/*!< Key Code logging status update */
 	IARM_BUS_SYSMGR_EVENT_USB_MOUNT_CHANGED,	/*!< Fires when USB mounts change */
         IARM_BUS_SYSMGR_EVENT_APP_RELEASE_FOCUS,        /*!< Application fires event to release focus*/
+	IARM_BUS_SYSMGR_EVENT_DEVICE_UPDATE_RECEIVED,   /*!< Received Device Management update information */
 	IARM_BUS_SYSMGR_EVENT_MAX				/*!< Max Event Id */
 } IARM_Bus_SYSMgr_EventId_t;
 
