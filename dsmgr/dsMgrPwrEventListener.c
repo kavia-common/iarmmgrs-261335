@@ -76,8 +76,7 @@ static IARM_Result_t _SetAvPortState(void *arg);
 static IARM_Result_t _SetLEDState(void *arg);
 static IARM_Result_t _SetRebootConfig(void *arg);
 
-static IARM_Bus_PWRMgr_PowerState_t curState;
-static IARM_Bus_PWRMgr_PowerState_t prevState;
+static IARM_Bus_PWRMgr_PowerState_t curState = IARM_BUS_PWRMGR_POWERSTATE_OFF;
 
 #define IARM_BUS_Lock(lock) pthread_mutex_lock(&dsLock)
 #define IARM_BUS_Unlock(lock) pthread_mutex_unlock(&dsLock)
@@ -87,12 +86,19 @@ void initPwrEventListner()
 {
     INT_INFO("Entering [%s]\r\n", __FUNCTION__);
     IARM_Bus_PWRMgr_GetPowerState_Param_t param;
-    
+    IARM_Bus_PWRMgr_PowerState_t beforeRebootPowerState = IARM_BUS_PWRMGR_POWERSTATE_STANDBY;
 
 #ifdef POWERMGR_PRODUCT_PROFILE_ID
     if(true == dsMgrProductTraits::ux_controller::initialize_ux_controller(POWERMGR_PRODUCT_PROFILE_ID))
     {
         ux = dsMgrProductTraits::ux_controller::get_instance();
+    }
+    else
+    {
+        if(true == dsMgrProductTraits::ux_controller::initialize_ux_controller(dsMgrProductTraits::DEFAULT_STB_PROFILE_EUROPE))
+        {
+            ux = dsMgrProductTraits::ux_controller::get_instance();
+        }
     }
 #endif
     if(nullptr == ux)
@@ -101,11 +107,13 @@ void initPwrEventListner()
     }
 
     try {
-        device::Manager::Initialize();
+        device::Manager::load();
+        INT_DEBUG("device::Manager::load success.\n");
     }
     catch (...){
-        INT_DEBUG("Exception Caught during [device::Manager::Initialize]\r\n");
-    }   
+        INT_DEBUG("Exception Caught during [device::Manager::load]\r\n");
+    }
+ 
     IARM_Bus_RegisterEventHandler(IARM_BUS_PWRMGR_NAME,IARM_BUS_PWRMGR_EVENT_MODECHANGED,_PwrEventHandler);
     IARM_Bus_RegisterCall(IARM_BUS_DSMGR_API_SetStandbyVideoState, _SetStandbyVideoState);
     IARM_Bus_RegisterCall(IARM_BUS_DSMGR_API_GetStandbyVideoState, _GetStandbyVideoState);
@@ -116,18 +124,24 @@ void initPwrEventListner()
     IARM_Result_t ret = IARM_Bus_Call(IARM_BUS_PWRMGR_NAME, IARM_BUS_PWRMGR_API_GetPowerState, (void *)&param, sizeof(param));
     if(ret != IARM_RESULT_SUCCESS)
     {
-        INT_DEBUG("Failed to get power state from pwrmgr Settnig defalt powerstate %d \r\n", IARM_BUS_PWRMGR_POWERSTATE_OFF);
-        prevState = IARM_BUS_PWRMGR_POWERSTATE_OFF;
-        curState = IARM_BUS_PWRMGR_POWERSTATE_STANDBY;
-    }
-    else
-    {
         INT_DEBUG("Deep Sleep Manager Init with Power State %d\r\n",param.curState);
         curState = param.curState;
-        prevState = param.prevState;
     }
+    IARM_Bus_PWRMgr_GetPowerStateBeforeReboot_Param_t preParam;
+    IARM_Result_t res = IARM_Bus_Call(IARM_BUS_PWRMGR_NAME,
+                              IARM_BUS_PWRMGR_API_GetPowerStateBeforeReboot, (void *)&preParam,
+                              sizeof(preParam));
+
+    if(ret == IARM_RESULT_SUCCESS)
+    {
+        INT_DEBUG("Deep Sleep Manager Init with Previous  Power State before reboot %s\r\n",preParam.powerStateBeforeReboot);
+        if (0==strncmp("ON", preParam.powerStateBeforeReboot, 2)){
+            beforeRebootPowerState = IARM_BUS_PWRMGR_POWERSTATE_ON;
+        }
+    }
+
     if(nullptr != ux)
-                ux->applyPostRebootConfig(curState, prevState); // This will set up ports, lights and bootloader pattern internally.
+                ux->applyPostRebootConfig(curState, beforeRebootPowerState); // This will set up ports, lights and bootloader pattern internally.
     else
     {
         //Sync Port with Power state TODO:
@@ -175,13 +189,9 @@ static void _PwrEventHandler(const char *owner, IARM_EventId_t eventId, void *da
     }
 }
 
-
-
-
-
 static int _SetLEDStatus(IARM_Bus_PWRMgr_PowerState_t powerState)
 {
-    INT_INFO("Entering [%s]\r\n", __FUNCTION__);
+    INT_INFO("Entering [%s] powerState:%d \r\n", __FUNCTION__,powerState);
     try {
         
         dsFPDStateParam_t param;
@@ -228,6 +238,7 @@ int _SetAVPortsPowerState(IARM_Bus_PWRMgr_PowerState_t powerState)
                 try
                 {
                     device::List<device::VideoOutputPort> videoPorts = device::Host::getInstance().getVideoOutputPorts();
+                    INT_DEBUG("[%s] Video port size %d \n", __FUNCTION__, videoPorts.size());
                     for (size_t i = 0; i < videoPorts.size(); i++)
                     {
                         bool doEnable = get_video_port_standby_setting(videoPorts.at(i).getName().c_str());

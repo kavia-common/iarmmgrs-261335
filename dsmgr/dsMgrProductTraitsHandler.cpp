@@ -247,6 +247,7 @@ void ux_controller::sync_power_led_with_power_state(IARM_Bus_PWRMgr_PowerState_t
 
 void ux_controller::sync_display_ports_with_power_state(IARM_Bus_PWRMgr_PowerState_t power_state) const
 {
+    INT_INFO("sync_display_ports_with_power_state: %d  ",power_state);
     _SetAVPortsPowerState(power_state);
 }
 bool ux_controller::initialize_ux_controller(unsigned int profile_id) // Not thread-safe
