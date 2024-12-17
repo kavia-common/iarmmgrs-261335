@@ -23,5 +23,5 @@ ConditionPathExists=/tmp/pwrMgr1
 
 [Service]
 Type=notify
-ExecStart=/usr/bin/deepSleepMgrMain
+ExecStart=/bin/sh -c '/usr/bin/deepSleepMgrMain'
 Restart=always

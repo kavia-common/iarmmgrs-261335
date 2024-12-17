@@ -23,5 +23,5 @@ ConditionPathExists=/tmp/pwrMgr1
 
 [Service]
 Type=notify
-ExecStart=/usr/bin/pwrMgrMain
+ExecStart=/bin/sh -c '/usr/bin/pwrMgrMain'
 Restart=always
