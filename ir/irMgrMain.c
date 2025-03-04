@@ -85,26 +85,18 @@ int get_irmgr_RFC_config()
 
 static bool drop_root()
 {
-    bool ret = false,retval = false;
+    bool retval = false;
     cap_user appcaps = {{0, 0, 0, '\0', 0, 0, 0, '\0'}};
-    ret = isBlocklisted();
-    if(ret)
-    {
-         LOG("NonRoot feature is disabled\n");
-    }
-    else
-    {
-        LOG("NonRoot feature is enabled\n");
-         appcaps.caps = NULL;
-         appcaps.user_name = NULL;
-         if(init_capability() != NULL) {
-            if(drop_root_caps(&appcaps) != -1) {
-               if(update_process_caps(&appcaps) != -1) {
-                   read_capability(&appcaps);
-                   retval = true;
-               }
-            }
-         }
+    LOG("NonRoot feature is enabled\n");
+    appcaps.caps = NULL;
+    appcaps.user_name = NULL;
+    if(init_capability() != NULL) {
+       if(drop_root_caps(&appcaps) != -1) {
+          if(update_process_caps(&appcaps) != -1) {
+              read_capability(&appcaps);
+              retval = true;
+          }
+       }
     }
     return retval;
 }
