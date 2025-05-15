@@ -292,8 +292,8 @@ static IARM_Bus_PWRMgr_PowerState_t g_last_known_power_state = IARM_BUS_PWRMGR_P
     static bool nwStandbyMode_gs = false;
 #endif
 
-#ifdef OFFLINE_MAINT_REBOOT
 gint64 standby_time = 0;
+#ifdef OFFLINE_MAINT_REBOOT
 static bool rfcUpdated = false;
 static int standby_reboot_threshold = 86400*3;
 static int force_reboot_threshold = 172800*3;
@@ -1096,7 +1096,9 @@ static IARM_Result_t _SetPowerState(void *arg)
 
 #ifdef ENABLE_LLAMA_PLATCO
             /*To avoid state transition from DEEPSLEEP to ON, that could affect state change of RDKTV platforms*/
-	    if(curState == IARM_BUS_PWRMGR_POWERSTATE_STANDBY_DEEP_SLEEP && newState == IARM_BUS_PWRMGR_POWERSTATE_ON)
+            gint64 time_now = g_get_monotonic_time()/G_USEC_PER_SEC;
+	    LOG("time_now : %lld  standby_time :%lld\n",time_now,standby_time);
+	    if(curState == IARM_BUS_PWRMGR_POWERSTATE_STANDBY_DEEP_SLEEP && newState == IARM_BUS_PWRMGR_POWERSTATE_ON && ( (time_now - standby_time) <5 ))
 	    {
 		    LOG(" Ignoring the power state transition to ON from DEEPSLEEP state for TV platform \r\n");
 		    return IARM_RESULT_INVALID_STATE;
@@ -1157,13 +1159,11 @@ static IARM_Result_t _SetPowerState(void *arg)
 			_SetAVPortsPowerState(newState);
 			_SetLEDStatus(newState);
 		}
-#ifdef OFFLINE_MAINT_REBOOT
 		if(newState != IARM_BUS_PWRMGR_POWERSTATE_ON){
 
 			standby_time = g_get_monotonic_time()/G_USEC_PER_SEC;
 			LOG("Power state changed at %lld\n", standby_time);
 		}
-#endif
 
 		pSettings->powerState = newState;
 		_WriteSettings(m_settingsFile);
